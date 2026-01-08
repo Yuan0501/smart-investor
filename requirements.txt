@@ -1,3 +1,7 @@
 fastapi
 uvicorn
 yfinance
+sqlmodel
+psycopg2-binary 
+sqlalchemy
+pwdlib[argon2]

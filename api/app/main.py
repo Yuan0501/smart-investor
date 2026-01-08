@@ -1,7 +1,16 @@
 from fastapi import FastAPI
-from .routers import stocks
+from .routers import stocks, users
+from . import models
+from .database import engine
 
 from fastapi.middleware.cors import CORSMiddleware
+
+# print("Dropping all tables")
+# models.Base.metadata.drop_all(bind=engine)
+
+# create database tables
+models.Base.metadata.create_all(bind=engine)
+print("Database tables created.")
 
 app = FastAPI()
 
@@ -19,3 +28,4 @@ def read_root():
     return {"message": "Hello from Backend"}
 
 app.include_router(stocks.router)
+app.include_router(users.router)
