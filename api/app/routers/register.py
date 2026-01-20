@@ -4,11 +4,13 @@ from sqlalchemy.exc import IntegrityError
 from ..schemas import UserCreate, UserResponse
 from ..database import get_db
 from ..repositories.user_repo import UserRepo
+from .. import oauth2
+from ..models import User
 
 
 router = APIRouter(
     prefix="/api",
-    tags=['Users']
+    tags=['Register']
     )
 
 
@@ -28,12 +30,9 @@ def create_user(user: UserCreate,db: Session = Depends(get_db)):
                             detail="Failed to create user due to a database error.")
 
     
-
-
-
-@router.get("/users")
-def get_users():
-    return {"message": "List of users"}
+@router.get("/user/me", response_model=UserResponse)
+def get_user_info(current_user: User = Depends(oauth2.get_current_user)):
+    return current_user
 
 
 

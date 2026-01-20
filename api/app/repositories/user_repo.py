@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from ..models import User
 from ..hashing import Hash
-
+from uuid import UUID
 
 class UserRepo:
     def __init__(self, db: Session):
@@ -17,5 +17,8 @@ class UserRepo:
         return new_user
     
     def exists(self, email:str):
-        user = self.db.query(User).filter(User.email==email).first()
-        return user is not None
+        return self.get_user_by_email(email) is not None
+    
+    
+    def get_user_by_email(self, email:str):
+        return self.db.query(User).filter(User.email==email).first()

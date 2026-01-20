@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from .routers import stocks, users
+from .routers import register, stocks, login, subscription
 from . import models
 from .database import engine
 
@@ -27,5 +27,7 @@ app.add_middleware(
 def read_root():
     return {"message": "Hello from Backend"}
 
+app.include_router(register.router)
+app.include_router(login.router)
 app.include_router(stocks.router)
-app.include_router(users.router)
+app.include_router(subscription.router)
