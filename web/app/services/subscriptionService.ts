@@ -5,6 +5,8 @@ import {
   Subscription,
   SubscriptionsResponse,
   SubscriptionActionResponse,
+  StockSearchResult,
+  StockSearchResponse,
 } from "../types/subscription";
 import { getAuthToken } from "./authService";
 
@@ -85,6 +87,39 @@ export async function removeSubscription(ticker: string): Promise<string> {
     return data.message;
   } catch (error) {
     console.error("Error removing subscription:", error);
+    throw error;
+  }
+}
+
+// Search for stocks by name or ticker
+export async function searchStocks(
+  query: string,
+  limit: number = 10
+): Promise<StockSearchResult[]> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/subscription/search?q=${encodeURIComponent(
+        query
+      )}&limit=${limit}`,
+      {
+        method: "GET",
+        headers: getAuthHeaders(),
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error("Unauthorized. Please login again.");
+      }
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to search stocks");
+    }
+
+    const data: StockSearchResponse = await response.json();
+    return data.results;
+  } catch (error) {
+    console.error("Error searching stocks:", error);
     throw error;
   }
 }
