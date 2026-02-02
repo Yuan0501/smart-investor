@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+
+import Logo from "../components/Logo";
+import Alert from "../components/Alert";
+import Button from "../components/Button";
+import Input from "../components/Input";
+import StockRow from "../components/StockRow";
+import Spinner from "../components/Spinner";
+
 import {
   fetchSubscriptions,
   addSubscription,
@@ -9,13 +17,13 @@ import {
   searchStocks,
 } from "../services/subscriptionService";
 import { Subscription, StockSearchResult } from "../types/subscription";
+type AlertState = { type: "success" | "error"; message: string } | null;
 
 export default function SubscriptionsPage() {
   // State management
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [alert, setAlert] = useState<AlertState>(null);
 
   // Search related state
   const [searchQuery, setSearchQuery] = useState("");
@@ -30,34 +38,26 @@ export default function SubscriptionsPage() {
     loadSubscriptions();
   }, []);
 
-  // Auto-hide messages after 3 seconds
+  // ── auto-dismiss alert after 3.2 s ──────────────────────────────────
   useEffect(() => {
-    if (successMessage) {
-      const timer = setTimeout(() => setSuccessMessage(null), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [successMessage]);
-
-  useEffect(() => {
-    if (error) {
-      const timer = setTimeout(() => setError(null), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [error]);
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(null), 3200);
+    return () => clearTimeout(timer);
+  }, [alert]);
 
   // Fetch user's subscriptions from backend
   async function loadSubscriptions() {
     try {
       setLoading(true);
-      setError(null);
       const data = await fetchSubscriptions();
       setSubscriptions(data);
     } catch (err) {
-      const errorMessage =
+      const msg =
         err instanceof Error ? err.message : "Failed to load subscriptions";
-      setError(errorMessage);
+      setAlert({ type: "error", message: msg });
 
-      if (errorMessage.includes("Unauthorized")) {
+      // 401 → 跳回 login（与原版一致）
+      if (msg.includes("Unauthorized")) {
         router.push("/login");
       }
     } finally {
@@ -70,27 +70,28 @@ export default function SubscriptionsPage() {
     const trimmedQuery = searchQuery.trim();
 
     if (!trimmedQuery) {
-      setError("Please enter a search term");
+      setAlert({ type: "error", message: "Please enter a search term" });
       setShowSearchResults(false);
       return;
     }
 
     try {
       setSearching(true);
-      setError(null);
-
       const results = await searchStocks(trimmedQuery);
       setSearchResults(results);
       setShowSearchResults(true);
 
       if (results.length === 0) {
-        setError(
-          `No stocks found for "${trimmedQuery}". Try a different search term or ticker symbol.`
-        );
+        setAlert({
+          type: "error",
+          message: `No stocks found for "${trimmedQuery}". Try a different search term or ticker symbol.`,
+        });
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Search failed";
-      setError(errorMessage);
+      setAlert({
+        type: "error",
+        message: err instanceof Error ? err.message : "Search failed",
+      });
       setSearchResults([]);
       setShowSearchResults(false);
     } finally {
@@ -99,14 +100,10 @@ export default function SubscriptionsPage() {
   }
 
   // Handle adding subscription from search results
-  async function handleAddFromSearch(ticker: string, stockName: string) {
+  async function handleAddFromSearch(ticker: string) {
     try {
-      setError(null);
-      setSuccessMessage(null);
-
-      // Call backend API to add subscription
       const message = await addSubscription(ticker);
-      setSuccessMessage(message);
+      setAlert({ type: "success", message });
 
       // Clear search
       setSearchQuery("");
@@ -116,30 +113,30 @@ export default function SubscriptionsPage() {
       // Reload subscriptions to show the new one
       await loadSubscriptions();
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to add subscription";
-      setError(errorMessage);
+      setAlert({
+        type: "error",
+        message:
+          err instanceof Error ? err.message : "Failed to add subscription",
+      });
     }
   }
 
   // Handle removing a subscription
-  async function handleRemoveSubscription(ticker: string) {
+  async function handleRemove(ticker: string) {
     if (!confirm(`Are you sure you want to unsubscribe from ${ticker}?`)) {
       return;
     }
 
     try {
-      setError(null);
-      setSuccessMessage(null);
-
       const message = await removeSubscription(ticker);
-      setSuccessMessage(message);
-
+      setAlert({ type: "success", message });
       await loadSubscriptions();
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to remove subscription";
-      setError(errorMessage);
+      setAlert({
+        type: "error",
+        message:
+          err instanceof Error ? err.message : "Failed to remove subscription",
+      });
     }
   }
 
@@ -155,255 +152,199 @@ export default function SubscriptionsPage() {
     setSearchQuery("");
     setSearchResults([]);
     setShowSearchResults(false);
-    setError(null);
   }
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <div className="text-xl text-gray-600">Loading...</div>
-        </div>
+        <Spinner size="lg" label="Loading your portfolio…" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-4xl mx-auto px-4">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">
-          My Stock Subscriptions
-        </h1>
+    <div
+      className="min-h-screen bg-[#fafaf8]"
+      style={{ fontFamily: "'Geist','SF Pro Display',system-ui,sans-serif" }}
+    >
+      {/* ── nav bar ── */}
+      <nav
+        className="bg-white border-b border-[#e8eaed] flex items-center justify-between px-7"
+        style={{ height: 58 }}
+      >
+        <Logo />
+        <Button variant="secondary" onClick={() => router.push("/login")}>
+          Logout
+        </Button>
+      </nav>
 
-        {/* Error Message */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4 flex justify-between items-center">
-            <span>{error}</span>
-            <button
-              onClick={() => setError(null)}
-              className="text-red-700 hover:text-red-900"
-            >
-              <span className="text-2xl">&times;</span>
-            </button>
-          </div>
+      {/* ── main content ── */}
+      <main className="max-w-[860px] mx-auto px-5 py-8 box-border">
+        {/* alert banner */}
+        {alert && (
+          <Alert
+            type={alert.type}
+            message={alert.message}
+            onDismiss={() => setAlert(null)}
+          />
         )}
 
-        {/* Success Message */}
-        {successMessage && (
-          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded mb-4 flex justify-between items-center">
-            <span>{successMessage}</span>
-            <button
-              onClick={() => setSuccessMessage(null)}
-              className="text-green-700 hover:text-green-900"
-            >
-              <span className="text-2xl">&times;</span>
-            </button>
-          </div>
-        )}
-
-        {/* Search Section */}
-        <div className="bg-white shadow rounded-lg p-6 mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            Search & Add Stocks
-          </h2>
-
-          {/* Search Input */}
-          <div className="flex gap-3 mb-4">
-            <input
+        {/* ── search card ── */}
+        <div className="bg-white rounded-[12px] border border-[#e8eaed] shadow-[0_1px_3px_rgba(0,0,0,0.04)] p-[18px] mb-5">
+          {/* input row */}
+          <div className="flex gap-[10px]">
+            <Input
+              id="ticker-search"
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={setSearchQuery}
               onKeyPress={handleKeyPress}
-              placeholder="Search by company name or ticker (e.g., Apple, AAPL, Tesla)"
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="Search by company name or ticker (e.g., Apple, AAPL)"
+              mono
               disabled={searching}
             />
-            <button
-              onClick={handleSearch}
+            <Button
+              variant="primary"
+              type="button"
               disabled={searching || !searchQuery.trim()}
-              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition"
+              onClick={handleSearch}
             >
-              {searching ? (
-                <span className="flex items-center gap-2">
-                  <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      fill="none"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    />
-                  </svg>
-                  Searching...
-                </span>
-              ) : (
-                "Search"
-              )}
-            </button>
+              {searching ? "Searching…" : "Search"}
+            </Button>
             {showSearchResults && (
-              <button
+              <Button
+                variant="secondary"
+                type="button"
                 onClick={handleClearSearch}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition"
               >
                 Clear
-              </button>
+              </Button>
             )}
           </div>
 
-          {/* Search Results */}
+          {/* search results dropdown */}
           {showSearchResults && searchResults.length > 0 && (
-            <div className="border border-gray-200 rounded-md overflow-hidden">
-              <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
-                <h3 className="text-sm font-medium text-gray-700">
+            <div className="mt-[14px] border border-[#e8eaed] rounded-[10px] overflow-hidden">
+              {/* results header */}
+              <div className="bg-[#f7f8fa] border-b border-[#e8eaed] px-[16px] py-[10px]">
+                <span className="text-[#6b7a8d] text-[12px] font-semibold">
                   Search Results ({searchResults.length})
-                </h3>
+                </span>
               </div>
-              <div className="divide-y divide-gray-200 max-h-96 overflow-y-auto">
+
+              {/* results list */}
+              <div className="max-h-[320px] overflow-y-auto divide-y divide-[#e8eaed]">
                 {searchResults.map((stock) => (
                   <div
                     key={stock.ticker}
-                    className="px-4 py-3 hover:bg-gray-50 transition flex justify-between items-center"
+                    className="flex items-center justify-between px-[16px] py-[11px] hover:bg-[#f7f8fa] transition-colors"
                   >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3">
-                        <span className="font-bold text-gray-900 text-lg">
+                    {/* ticker + name + exchange badge */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-[8px]">
+                        <span
+                          className="text-[#1e3a5f] font-bold"
+                          style={{ fontSize: 14, fontFamily: "monospace" }}
+                        >
                           {stock.ticker}
                         </span>
-                        <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                        <span
+                          className="bg-[#eef2ff] text-[#4338ca] font-semibold rounded-[4px] px-[7px] py-[2px]"
+                          style={{ fontSize: 10.5 }}
+                        >
                           {stock.exchange}
                         </span>
                       </div>
-                      <div className="text-sm text-gray-600 mt-1">
-                        {stock.name}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() =>
-                        handleAddFromSearch(stock.ticker, stock.name)
-                      }
-                      className="ml-4 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 transition flex items-center gap-2"
-                    >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                      <p
+                        className="text-[#6b7a8d] m-0 mt-[2px]"
+                        style={{ fontSize: 12.5 }}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4v16m8-8H4"
-                        />
-                      </svg>
-                      Subscribe
-                    </button>
+                        {stock.name}
+                      </p>
+                    </div>
+
+                    {/* subscribe button */}
+                    <Button
+                      variant="primary"
+                      type="button"
+                      onClick={() => handleAddFromSearch(stock.ticker)}
+                    >
+                      + Subscribe
+                    </Button>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Quick Tips */}
-          <div className="mt-4 text-sm text-gray-500">
-            <p>
-              💡 Tips: Search by company name (e.g., "Apple") or ticker symbol
-              (e.g., "AAPL")
-            </p>
-          </div>
+          {/* tip */}
+          <p className="text-[#a3adb8] m-0 mt-[12px]" style={{ fontSize: 12 }}>
+            💡 Search by company name (e.g., "Apple") or ticker symbol (e.g.,
+            "AAPL")
+          </p>
         </div>
 
-        {/* Subscriptions List */}
-        <div className="bg-white shadow rounded-lg overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Your Stocks ({subscriptions.length})
-            </h2>
+        {/* ── stock table ── */}
+        <div className="bg-white rounded-[12px] border border-[#e8eaed] shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
+          {/* header row */}
+          <div
+            className="grid bg-[#f7f8fa] border-b border-[#e8eaed]"
+            style={{
+              gridTemplateColumns: "2.2fr 1fr 1fr 1fr 72px",
+              padding: "11px 20px",
+            }}
+          >
+            {["Stock", "Price", "Change", "Since", ""].map((header, i) => (
+              <span
+                key={i}
+                className="text-[#a3adb8] uppercase tracking-[0.08em] font-bold"
+                style={{
+                  fontSize: 10,
+                  textAlign: i >= 1 && i <= 3 ? "right" : "left",
+                }}
+              >
+                {header}
+              </span>
+            ))}
           </div>
 
-          {/* Empty State */}
+          {/* rows or empty state */}
           {subscriptions.length === 0 ? (
-            <div className="px-6 py-12 text-center">
-              <svg
-                className="mx-auto h-16 w-16 text-gray-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
+            <div className="text-center py-[52px] px-5">
+              <div className="flex items-center justify-center mx-auto mb-[14px] w-12 h-12 rounded-[12px] bg-[#f0f2f5]">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#a3adb8"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                />
-              </svg>
-              <h3 className="mt-4 text-lg font-medium text-gray-900">
+                >
+                  <path d="M3 17l4-4 4 4 4-6 4 3 3-4" />
+                  <path d="M21 21H3" />
+                </svg>
+              </div>
+              <p className="text-[#1e3a5f] text-[14px] font-semibold m-0 mb-1">
                 No subscriptions yet
-              </h3>
-              <p className="mt-2 text-sm text-gray-500">
-                Get started by searching and adding your first stock above.
+              </p>
+              <p className="text-[#a3adb8] text-[13px] m-0">
+                Add a ticker above to start tracking
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-200">
-              {subscriptions.map((sub) => (
-                <div
-                  key={sub.ticker}
-                  className="px-6 py-4 hover:bg-gray-50 transition"
-                >
-                  <div className="flex justify-between items-center">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-lg font-bold text-gray-900">
-                          {sub.ticker}
-                        </h3>
-                        <span
-                          className={`text-sm font-semibold px-2 py-1 rounded ${
-                            sub.changePercent.startsWith("+")
-                              ? "bg-green-100 text-green-700"
-                              : sub.changePercent.startsWith("-")
-                              ? "bg-red-100 text-red-700"
-                              : "bg-gray-100 text-gray-700"
-                          }`}
-                        >
-                          {sub.changePercent}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mt-1">{sub.name}</p>
-                      <div className="flex items-center gap-4 mt-2">
-                        <span className="text-sm text-gray-500">
-                          Price:{" "}
-                          <span className="font-semibold text-gray-900">
-                            ${sub.currentPrice}
-                          </span>
-                        </span>
-                        <span className="text-xs text-gray-400">
-                          Subscribed:{" "}
-                          {new Date(sub.subscribed_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleRemoveSubscription(sub.ticker)}
-                      className="ml-4 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition"
-                    >
-                      Unsubscribe
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            subscriptions.map((sub, i) => (
+              <StockRow
+                key={sub.ticker}
+                subscription={sub}
+                isLast={i === subscriptions.length - 1}
+                onRemove={handleRemove}
+              />
+            ))
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

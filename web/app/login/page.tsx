@@ -6,6 +6,12 @@ import { login } from "../services/loginService";
 import { saveAuthToken } from "../services/authService";
 import { LoginCredentials } from "../types/auth";
 
+import Logo from "../components/Logo";
+import Card from "../components/Card";
+import Input from "../components/Input";
+import Button from "../components/Button";
+import Alert from "../components/Alert";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,55 +47,75 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-96">
-        <h1 className="text-2xl font-bold mb-6 text-center">
-          SmartInvest Login
-        </h1>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#fafaf8] px-4 py-12">
+      <div className="w-full max-w-[384px]">
+        {/* logo + tagline */}
+        <div className="text-center mb-9">
+          <div className="flex justify-center mb-3">
+            <Logo large />
+          </div>
+          <p className="text-[#6b7a8d] text-[14px] m-0">
+            Track your investments, stay informed
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          {/* Email input */}
-          <div className="mb-4">
-            <label className="block text-gray-700 mb-2">Email</label>
-            <input
+        {/* form card */}
+        <Card variant="auth">
+          {error && (
+            <Alert
+              type="error"
+              message={error}
+              onDismiss={() => setError("")}
+            />
+          )}
+
+          <form onSubmit={handleSubmit}>
+            <Input
+              id="login-email"
+              label="Email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              onChange={setEmail}
+              placeholder="you@example.com"
               required
             />
-          </div>
 
-          {/* password input */}
-          <div className="mb-6">
-            <label className="block text-gray-700 mb-2">Password</label>
-            <input
+            <Input
+              id="login-password"
+              label="Password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              onChange={setPassword}
+              placeholder="••••••••"
               required
             />
-          </div>
 
-          {error && <div className="mb-4 text-red-500 text-sm">{error}</div>}
+            <div className="mt-1">
+              <Button
+                variant="primary"
+                type="submit"
+                fullWidth
+                disabled={loading}
+              >
+                {loading ? "Signing in…" : "Sign In"}
+              </Button>
+            </div>
+          </form>
 
-          {/* submit button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 disabled:bg-gray-400"
+          {/* sign-up link */}
+          <p
+            className="text-center text-[13px] text-[#6b7a8d]"
+            style={{ marginTop: 22 }}
           >
-            {loading ? "Loading..." : "Login"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-gray-600">
-          No account？{" "}
-          <a href="/register" className="text-blue-500 hover:underline">
-            Register now
-          </a>
-        </p>
+            No account?{" "}
+            <span
+              className="text-[#1e3a5f] font-semibold underline underline-offset-[2px] cursor-pointer hover:text-[#16304f]"
+              onClick={() => router.push("/register")}
+            >
+              Sign up
+            </span>
+          </p>
+        </Card>
       </div>
     </div>
   );
