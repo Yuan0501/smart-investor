@@ -17,6 +17,8 @@ import {
   searchStocks,
 } from "../services/subscriptionService";
 import { Subscription, StockSearchResult } from "../types/subscription";
+import { removeAuthToken } from "../services/authService";
+
 type AlertState = { type: "success" | "error"; message: string } | null;
 
 export default function SubscriptionsPage() {
@@ -173,7 +175,13 @@ export default function SubscriptionsPage() {
         style={{ height: 58 }}
       >
         <Logo />
-        <Button variant="secondary" onClick={() => router.push("/login")}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            removeAuthToken();
+            router.push("/login");
+          }}
+        >
           Logout
         </Button>
       </nav>
@@ -192,34 +200,38 @@ export default function SubscriptionsPage() {
         {/* ── search card ── */}
         <div className="bg-white rounded-[12px] border border-[#e8eaed] shadow-[0_1px_3px_rgba(0,0,0,0.04)] p-[18px] mb-5">
           {/* input row */}
-          <div className="flex gap-[10px]">
-            <Input
-              id="ticker-search"
-              type="text"
-              value={searchQuery}
-              onChange={setSearchQuery}
-              onKeyPress={handleKeyPress}
-              placeholder="Search by company name or ticker (e.g., Apple, AAPL)"
-              mono
-              disabled={searching}
-            />
-            <Button
-              variant="primary"
-              type="button"
-              disabled={searching || !searchQuery.trim()}
-              onClick={handleSearch}
-            >
-              {searching ? "Searching…" : "Search"}
-            </Button>
-            {showSearchResults && (
+          <div className="flex gap-[10px] items-end">
+            <div className="flex-1 min-w-0">
+              <Input
+                id="ticker-search"
+                type="text"
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onKeyPress={handleKeyPress}
+                placeholder="Search by company name or ticker (e.g., Apple, AAPL)"
+                mono
+                disabled={searching}
+              />
+            </div>
+            <div className="flex gap-[10px] shrink-0 mb-[18px]">
               <Button
-                variant="secondary"
+                variant="primary"
                 type="button"
-                onClick={handleClearSearch}
+                disabled={searching || !searchQuery.trim()}
+                onClick={handleSearch}
               >
-                Clear
+                {searching ? "Searching…" : "Search"}
               </Button>
-            )}
+              {showSearchResults && (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={handleClearSearch}
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* search results dropdown */}
@@ -290,17 +302,17 @@ export default function SubscriptionsPage() {
           <div
             className="grid bg-[#f7f8fa] border-b border-[#e8eaed]"
             style={{
-              gridTemplateColumns: "2.2fr 1fr 1fr 1fr 72px",
+              gridTemplateColumns: "2.2fr 1fr 1fr 72px",
               padding: "11px 20px",
             }}
           >
-            {["Stock", "Price", "Change", "Since", ""].map((header, i) => (
+            {["Stock", "Price", "Change", ""].map((header, i) => (
               <span
                 key={i}
                 className="text-[#a3adb8] uppercase tracking-[0.08em] font-bold"
                 style={{
                   fontSize: 10,
-                  textAlign: i >= 1 && i <= 3 ? "right" : "left",
+                  textAlign: i >= 1 && i <= 2 ? "right" : "left",
                 }}
               >
                 {header}

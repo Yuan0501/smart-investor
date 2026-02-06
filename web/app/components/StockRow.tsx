@@ -76,19 +76,13 @@ export default function StockRow({
         })}`
       : currentPrice; // "N/A"
 
-  const sinceDisplay = new Date(subscribed_at).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
   return (
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="grid items-center transition-colors duration-150"
       style={{
-        gridTemplateColumns: "2.2fr 1fr 1fr 1fr 72px",
+        gridTemplateColumns: "2.2fr 1fr 1fr 72px",
         padding: "13px 20px",
         borderBottom: isLast ? "none" : "1px solid #e8eaed",
         borderLeft: `3px solid ${stripeColor}`,
@@ -148,9 +142,9 @@ export default function StockRow({
       </p>
 
       {/* ── Since ── */}
-      <p className="text-right text-[#a3adb8] m-0" style={{ fontSize: 11.5 }}>
+      {/* <p className="text-right text-[#a3adb8] m-0" style={{ fontSize: 11.5 }}>
         {sinceDisplay}
-      </p>
+      </p> */}
 
       {/* ── Remove button ── */}
       <div className="flex justify-end">
