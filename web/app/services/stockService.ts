@@ -1,0 +1,36 @@
+import { StockDetails } from "../types/stock";
+
+const API_BASE_URL = "http://localhost:8000/api";
+
+function getAuthToken(): string | null {
+  return localStorage.getItem("access_token");
+}
+
+function getAuthHeaders(): HeadersInit {
+  const token = getAuthToken();
+  return {
+    "Content-Type": "application/json",
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+}
+
+export async function fetchStockDetails(symbol: string): Promise<StockDetails> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/stocks/${symbol}/details`, {
+      method: "GET",
+      headers: getAuthHeaders(),
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error("Unauthorized. Please log in again.");
+      }
+      throw new Error(`Failed to fetch stock details for ${symbol}`);
+    }
+    return response.json();
+  } catch (error) {
+    console.error("Error fetching stock details:", error);
+    throw error;
+  }
+}

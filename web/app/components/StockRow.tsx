@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Button from "./Button";
 import type { Subscription } from "../types/subscription";
 
@@ -36,7 +37,7 @@ export default function StockRow({
   onRemove,
 }: StockRowProps) {
   const [hovered, setHovered] = useState(false);
-
+  const router = useRouter();
   const { ticker, name, currentPrice, changePercent, subscribed_at } =
     subscription;
 
@@ -76,11 +77,22 @@ export default function StockRow({
         })}`
       : currentPrice; // "N/A"
 
+  // click to navigate to stock detail page
+  const handleRowClick = () => {
+    router.push(`/stocks/${ticker}`);
+  };
+
+  const handleRemoveClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onRemove(ticker);
+  };
+
   return (
     <div
+      onClick={handleRowClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="grid items-center transition-colors duration-150"
+      className="grid items-center transition-colors duration-150 cursor-pointer"
       style={{
         gridTemplateColumns: "2.2fr 1fr 1fr 72px",
         padding: "13px 20px",
@@ -148,7 +160,7 @@ export default function StockRow({
 
       {/* ── Remove button ── */}
       <div className="flex justify-end">
-        <Button variant="danger" onClick={() => onRemove(ticker)}>
+        <Button variant="danger" onClick={handleRemoveClick}>
           Remove
         </Button>
       </div>
