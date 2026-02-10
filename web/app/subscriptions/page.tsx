@@ -9,6 +9,7 @@ import Button from "../components/Button";
 import Input from "../components/Input";
 import StockRow from "../components/StockRow";
 import Spinner from "../components/Spinner";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 import {
   fetchSubscriptions,
@@ -32,6 +33,10 @@ export default function SubscriptionsPage() {
   const [searchResults, setSearchResults] = useState<StockSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    ticker: "",
+  });
 
   const router = useRouter();
 
@@ -124,11 +129,30 @@ export default function SubscriptionsPage() {
   }
 
   // Handle removing a subscription
-  async function handleRemove(ticker: string) {
-    if (!confirm(`Are you sure you want to unsubscribe from ${ticker}?`)) {
-      return;
-    }
+  // async function handleRemove(ticker: string) {
+  //   if (!confirm(`Are you sure you want to unsubscribe from ${ticker}?`)) {
+  //     return;
+  //   }
 
+  //   try {
+  //     const message = await removeSubscription(ticker);
+  //     setAlert({ type: "success", message });
+  //     await loadSubscriptions();
+  //   } catch (err) {
+  //     setAlert({
+  //       type: "error",
+  //       message:
+  //         err instanceof Error ? err.message : "Failed to remove subscription",
+  //     });
+  //   }
+  // }
+  function handleRemove(ticker: string) {
+    setConfirmDialog({ isOpen: true, ticker });
+  }
+
+  async function confirmRemove() {
+    const ticker = confirmDialog.ticker;
+    setConfirmDialog({ isOpen: false, ticker: "" });
     try {
       const message = await removeSubscription(ticker);
       setAlert({ type: "success", message });
@@ -140,6 +164,10 @@ export default function SubscriptionsPage() {
           err instanceof Error ? err.message : "Failed to remove subscription",
       });
     }
+  }
+
+  function cancelRemove() {
+    setConfirmDialog({ isOpen: false, ticker: "" });
   }
 
   // Handle key press in search input
@@ -357,6 +385,15 @@ export default function SubscriptionsPage() {
           )}
         </div>
       </main>
+
+      {/* ← 新增：确认对话框组件 */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        title="Unsubscribe"
+        message={`Are you sure you want to unsubscribe from ${confirmDialog.ticker}?`}
+        onConfirm={confirmRemove}
+        onCancel={cancelRemove}
+      />
     </div>
   );
 }
