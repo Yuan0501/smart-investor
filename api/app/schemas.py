@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from datetime import datetime
 from uuid import UUID
-from typing import Optional
+from typing import Optional,List, Literal
 
 class UserCreate(BaseModel):
     email: str
@@ -49,6 +49,45 @@ class StockDetails(BaseModel):
     average_volume: Optional[int] = None
     beta: Optional[float] = None
     eps: Optional[float] = None
+    regular_market_change: Optional[float] = None
+    regular_market_change_percent: Optional[float] = None
+    post_market_price: Optional[float] = None
+    post_market_change: Optional[float] = None
+    post_market_change_percent: Optional[float] = None
+
+
+class StockHistoryPoint(BaseModel):
+    timestamp: str
+    price: float
+    open: float
+    high: float
+    low: float
+    volume: int
+
+
+class StockHistoryResponse(BaseModel):
+    symbol: str
+    period: Literal['1d', '1w', '1m', '3m', '6m', 'ytd','1y','2y','5y','10y','max']
+    data: List[StockHistoryPoint]
+    base_price:float
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "symbol": "AAPL",
+                "period": "1d",
+                "data": [
+                    {
+                        "timestamp": "2024-06-01T10:00:00",
+                        "price": 150.25,
+                        "open": 149.00,
+                        "high": 151.00,
+                        "low": 148.50,
+                        "volume": 1000000
+                    }
+                ]
+            }
+        }
     
 
 

@@ -14,4 +14,38 @@ export interface StockDetails {
   average_volume: number | null;
   beta: number | null;
   eps: number | null;
+  regular_market_change: number | null;
+  regular_market_change_percent: number | null;
+  post_market_price: number | null;
+  post_market_change: number | null;
+  post_market_change_percent: number | null;
 }
+
+export interface StockDataPoint {
+  timestamp: string;
+  price: number;
+  open: number;
+  high: number;
+  low: number;
+  volume: number;
+}
+
+export interface StockHistoryResponse {
+  symbol: string;
+  period: string;
+  data: StockDataPoint[];
+  base_price: number;
+}
+
+export type TimePeriod =
+  | "1d"
+  | "1w"
+  | "1m"
+  | "3m"
+  | "6m"
+  | "ytd"
+  | "1y"
+  | "2y"
+  | "5y"
+  | "10y"
+  | "max";

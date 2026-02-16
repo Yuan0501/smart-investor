@@ -3,7 +3,7 @@ export interface Subscription {
   ticker: string; // Stock ticker symbol (e.g., "AAPL")
   name: string; // Company name (e.g., "Apple Inc.")
   currentPrice: number | string; // Current stock price or "N/A"
-  changePercent: string; // Percentage change with +/- sign (e.g., "+2.45%")
+  priceChange: string; // Percentage change with +/- sign (e.g., "+2.45%")
   subscribed_at: string; // ISO datetime string of when user subscribed
 }
 

@@ -4,12 +4,22 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { fetchStockDetails } from "../../services/stockService";
-import { StockDetails } from "../../types/stock";
+import {
+  fetchStockDetails,
+  fetchStockHistory,
+} from "../../services/stockService";
+import {
+  StockDetails,
+  StockHistoryResponse,
+  TimePeriod,
+} from "../../types/stock";
 import Logo from "../../components/Logo";
 import Button from "../../components/Button";
 import Spinner from "../../components/Spinner";
 import Alert from "../../components/Alert";
+
+import StockChart from "../../components/StockChart";
+import PeriodSelector from "../../components/PeriodSelector";
 
 type AlertState = { type: "success" | "error"; message: string } | null;
 
@@ -22,11 +32,23 @@ export default function StockDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [alert, setAlert] = useState<AlertState>(null);
 
+  const [historyData, setHistoryData] = useState<StockHistoryResponse | null>(
+    null
+  );
+  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("1d");
+  const [chartLoading, setChartLoading] = useState(false);
+
   useEffect(() => {
     if (symbol) {
       loadStockDetails();
     }
   }, [symbol]);
+
+  useEffect(() => {
+    if (symbol) {
+      loadStockHistory();
+    }
+  }, [symbol, selectedPeriod]);
 
   // ── auto-dismiss alert after 3.2 s ──
   useEffect(() => {
@@ -52,6 +74,28 @@ export default function StockDetailsPage() {
       setLoading(false);
     }
   }
+
+  async function loadStockHistory() {
+    try {
+      setChartLoading(true);
+      const data = await fetchStockHistory(symbol, selectedPeriod);
+      setHistoryData(data);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to load stock history";
+      setAlert({ type: "error", message: msg });
+      setAlert({ type: "error", message: msg });
+      if (msg.includes("Unauthorized")) {
+        router.push("/login");
+      }
+    } finally {
+      setChartLoading(false);
+    }
+  }
+
+  const handlePeriodChange = (period: string) => {
+    setSelectedPeriod(period as TimePeriod);
+  };
 
   // ── 格式化辅助函数 ──
   const formatNumber = (num: number | null, decimals: number = 2) => {
@@ -175,6 +219,112 @@ export default function StockDetailsPage() {
           <p className="text-[#1e3a5f] font-bold m-0" style={{ fontSize: 40 }}>
             ${formatNumber(details.current_price)}
           </p>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Today 卡片 */}
+            {details.regular_market_change !== null &&
+              details.regular_market_change_percent !== null && (
+                <div className="bg-[#f7f8fa] rounded-[8px] p-3">
+                  <p
+                    className="text-[#6b7a8d] m-0 mb-2"
+                    style={{ fontSize: 11 }}
+                  >
+                    Today
+                  </p>
+                  <p
+                    className="font-bold m-0 mb-1"
+                    style={{
+                      fontSize: 18,
+                      color:
+                        details.regular_market_change >= 0
+                          ? "#16a34a"
+                          : "#dc2626",
+                    }}
+                  >
+                    {details.regular_market_change >= 0 ? "+" : ""}$
+                    {Math.abs(details.regular_market_change).toFixed(2)}
+                  </p>
+                  <p
+                    className="font-semibold m-0"
+                    style={{
+                      fontSize: 12,
+                      color:
+                        details.regular_market_change >= 0
+                          ? "#16a34a"
+                          : "#dc2626",
+                    }}
+                  >
+                    {details.regular_market_change_percent >= 0 ? "+" : ""}
+                    {details.regular_market_change_percent.toFixed(2)}%
+                  </p>
+                </div>
+              )}
+
+            {/* After Hours 卡片 */}
+            {details.post_market_price !== null &&
+              details.post_market_change !== null &&
+              details.post_market_change_percent !== null && (
+                <div className="bg-[#f7f8fa] rounded-[8px] p-3">
+                  <p
+                    className="text-[#6b7a8d] m-0 mb-2"
+                    style={{ fontSize: 11 }}
+                  >
+                    After Hours
+                  </p>
+                  <p
+                    className="text-[#1e3a5f] font-bold m-0 mb-1"
+                    style={{ fontSize: 18 }}
+                  >
+                    ${details.post_market_price.toFixed(2)}
+                  </p>
+                  <p
+                    className="font-semibold m-0"
+                    style={{
+                      fontSize: 12,
+                      color:
+                        details.post_market_change >= 0 ? "#16a34a" : "#dc2626",
+                    }}
+                  >
+                    {details.post_market_change >= 0 ? "+" : ""}$
+                    {Math.abs(details.post_market_change).toFixed(2)} (
+                    {details.post_market_change_percent >= 0 ? "+" : ""}
+                    {details.post_market_change_percent.toFixed(2)}%)
+                  </p>
+                </div>
+              )}
+          </div>
+        </div>
+
+        {/* ── chart and period selector ── */}
+        <div className="bg-white rounded-[12px] border border-[#e8eaed] shadow-[0_1px_3px_rgba(0,0,0,0.04)] p-6 mb-5">
+          <div className="flex justify-between items-center mb-5">
+            <h2
+              className="text-[#1e3a5f] font-bold m-0"
+              style={{ fontSize: 18 }}
+            >
+              Price Chart
+            </h2>
+            <PeriodSelector
+              selectedPeriod={selectedPeriod}
+              onPeriodChange={handlePeriodChange}
+            />
+          </div>
+
+          {chartLoading ? (
+            <div className="h-[400px] flex items-center justify-center">
+              <Spinner size="md" label="Loading chart..." />
+            </div>
+          ) : historyData ? (
+            <StockChart
+              data={historyData.data}
+              period={selectedPeriod}
+              basePrice={historyData.base_price}
+            />
+          ) : (
+            <div className="h-[400px] flex items-center justify-center text-[#6b7a8d]">
+              No chart data available
+            </div>
+          )}
         </div>
 
         {/* ── data grid ── */}

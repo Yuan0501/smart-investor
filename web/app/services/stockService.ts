@@ -1,4 +1,4 @@
-import { StockDetails } from "../types/stock";
+import { StockDetails, StockHistoryResponse, TimePeriod } from "../types/stock";
 
 const API_BASE_URL = "http://localhost:8000/api";
 
@@ -31,6 +31,33 @@ export async function fetchStockDetails(symbol: string): Promise<StockDetails> {
     return response.json();
   } catch (error) {
     console.error("Error fetching stock details:", error);
+    throw error;
+  }
+}
+
+export async function fetchStockHistory(
+  symbol: string,
+  period: TimePeriod = "1d"
+): Promise<StockHistoryResponse> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/stocks/${symbol}/history?period=${period}`,
+      {
+        method: "GET",
+        headers: getAuthHeaders(),
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error("Unauthorized. Please log in again.");
+      }
+      throw new Error(`Failed to fetch stock history for ${symbol}`);
+    }
+    return response.json();
+  } catch (error) {
+    console.error("Error fetching stock history:", error);
     throw error;
   }
 }

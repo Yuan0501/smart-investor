@@ -21,8 +21,8 @@ class SubscriptionRepo:
                 previous_close = stock_info.get("previousClose", "N/A")
 
                 if current_price != "N/A" and previous_close != "N/A":
-                    change_percent = ((current_price - previous_close) / previous_close) * 100
-                    change_percent_display = f"{change_percent:+.2f}%"
+                    price_change = current_price - previous_close
+                    price_change_display = f"{price_change:+.2f}"
                 
                 else:
                     change_percent = "N/A"
@@ -31,7 +31,7 @@ class SubscriptionRepo:
                     "ticker":sub.ticker,
                     "name": sub.stock.name,
                     "currentPrice": current_price,
-                    "changePercent": change_percent_display,
+                    "priceChange": price_change_display,
                     "subscribed_at": sub.created_at
                 })
 

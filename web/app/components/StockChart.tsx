@@ -1,0 +1,155 @@
+"use client";
+
+import {
+  AreaChart,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Area,
+} from "recharts";
+import { StockDataPoint } from "../types/stock";
+
+interface StockChartProps {
+  data: StockDataPoint[];
+  period: string;
+  basePrice: number;
+}
+
+export default function StockChart({
+  data,
+  period,
+  basePrice,
+}: StockChartProps) {
+  // 格式化时间戳显示
+  const formatXAxis = (timestamp: string) => {
+    const date = new Date(timestamp);
+
+    if (period === "1d") {
+      // 1天显示小时:分钟
+      return date.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+    } else if (["1w", "1m"].includes(period)) {
+      // 1周/1月显示月/日
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    } else {
+      // 长期显示年/月
+      return date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+      });
+    }
+  };
+
+  // 格式化价格显示
+  const formatPrice = (value: number) => {
+    return `$${value.toFixed(2)}`;
+  };
+
+  // 自定义 Tooltip
+  const CustomTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      return (
+        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+          <p className="text-xs text-gray-600 mb-1">
+            {new Date(data.timestamp).toLocaleString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: period === "1d" ? "2-digit" : undefined,
+              minute: period === "1d" ? "2-digit" : undefined,
+            })}
+          </p>
+          <p className="text-sm font-semibold text-gray-900">
+            Price: {formatPrice(data.price)}
+          </p>
+          <p className="text-xs text-gray-600">
+            Open: {formatPrice(data.open)}
+          </p>
+          <p className="text-xs text-gray-600">
+            High: {formatPrice(data.high)}
+          </p>
+          <p className="text-xs text-gray-600">Low: {formatPrice(data.low)}</p>
+          <p className="text-xs text-gray-600">
+            Volume: {data.volume.toLocaleString()}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // 计算价格涨跌来决定线条颜色
+  const currentPrice = data[data.length - 1]?.price || 0;
+  const priceChange = currentPrice - basePrice;
+  const isPositive = priceChange >= 0;
+
+  const strokeColor = isPositive ? "#10b981" : "#ef4444"; // 绿色上涨，红色下跌
+  const gradientId = isPositive ? "colorPositive" : "colorNegative";
+
+  if (data.length === 0) {
+    return (
+      <div className="h-[400px] flex items-center justify-center text-gray-500">
+        No data available
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-[400px] w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={data}
+          margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+        >
+          <defs>
+            {/* 上涨渐变（绿色） */}
+            <linearGradient id="colorPositive" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+            </linearGradient>
+
+            {/* 下跌渐变（红色） */}
+            <linearGradient id="colorNegative" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ef4444" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+
+          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+          <XAxis
+            dataKey="timestamp"
+            tickFormatter={formatXAxis}
+            stroke="#6b7280"
+            style={{ fontSize: "12px" }}
+            minTickGap={50}
+          />
+          <YAxis
+            tickFormatter={formatPrice}
+            stroke="#6b7280"
+            style={{ fontSize: "12px" }}
+            domain={["auto", "auto"]}
+          />
+          <Tooltip content={<CustomTooltip />} />
+          <Area
+            type="monotone"
+            dataKey="price"
+            stroke={strokeColor}
+            strokeWidth={2}
+            fill={`url(#${gradientId})`}
+            dot={false}
+            activeDot={{ r: 6 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

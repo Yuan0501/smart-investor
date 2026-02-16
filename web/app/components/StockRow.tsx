@@ -38,12 +38,12 @@ export default function StockRow({
 }: StockRowProps) {
   const [hovered, setHovered] = useState(false);
   const router = useRouter();
-  const { ticker, name, currentPrice, changePercent, subscribed_at } =
+  const { ticker, name, currentPrice, priceChange, subscribed_at } =
     subscription;
 
   // ── 涨跌判断 ──
-  const isPositive = changePercent.startsWith("+");
-  const isNegative = changePercent.startsWith("-");
+  const isPositive = priceChange.startsWith("+");
+  const isNegative = priceChange.startsWith("-");
 
   // 左边框颜色
   const stripeColor = isPositive
@@ -76,6 +76,9 @@ export default function StockRow({
           maximumFractionDigits: 2,
         })}`
       : currentPrice; // "N/A"
+
+  const priceChangeDisplay =
+    priceChange !== "N/A" ? `${priceChange}` : priceChange;
 
   // click to navigate to stock detail page
   const handleRowClick = () => {
@@ -150,7 +153,7 @@ export default function StockRow({
         className="text-right font-semibold m-0"
         style={{ fontFamily: "monospace", fontSize: 13, color: changeColor }}
       >
-        {changePercent}
+        {priceChangeDisplay}
       </p>
 
       {/* ── Since ── */}
