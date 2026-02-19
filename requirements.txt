@@ -7,3 +7,5 @@ sqlalchemy
 pwdlib[argon2]
 pyjwt
 python-multipart
+pydantic-settings
+openai
