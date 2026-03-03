@@ -88,6 +88,11 @@ class StockHistoryResponse(BaseModel):
                 ]
             }
         }
+
+
+class TodayTrendResponse(BaseModel):
+    analysis: str
+    stocks_analyzed: int
     
 
 
