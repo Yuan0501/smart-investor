@@ -74,3 +74,42 @@ class AIStockAnalysisService:
             return "Unable to retrieve analysis at this time."
         except Exception as e:
             raise Exception(f"Error during AI analysis: {str(e)}")
+    
+    def chat(self, messages_history:list, user_message:str, tickers:list) -> str:
+        tickers_str = ", ".join(tickers) if tickers else "No stocks subscribed"
+        system_prompt = f"""
+        You are a professional stock investment assistant. The user is currently tracking these stocks:{tickers_str}
+        Your role:
+        - Answer questions about these stocks and the broader market
+        - Provide analysis based on available data
+        - Use web search to retrieve up-to-date market data when needed
+        - Be conversational and helpful
+        - Be concise and structured
+
+        Rules:
+        - Do not speculate without evidence
+        - If real-time data is unavailable, say "Data not available"
+        - Do not include any URLs or source links in the output
+        """
+
+        api_messages = [{"role": "system", "content": system_prompt}]
+
+        for msg in messages_history[-20:]:
+            api_messages.append({"role": msg["role"], "content":msg["content"]})
+        
+        api_messages.append({"role":"user","content":user_message})
+
+        try:
+            response = self.client.responses.create(
+                model = "gpt-4o-mini",
+                tools = [{"type":"web_search_preview"}],
+                input = api_messages
+            )
+            for item in response.output:
+                if item.type == "message":
+                    for block in item.content:
+                        if block.type == "output_text":
+                            return block.text
+            return "Sorry, I couldn't generate a response at this time."
+        except Exception as e:
+            raise Exception(f"Error during AI chat response: {str(e)}")

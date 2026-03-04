@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from .routers import register, stocks, login, subscription, ai_analysis
+from .routers import register, stocks, login, subscription, ai_analysis, ai_chat
 from . import models
 from .database import engine
 
@@ -32,3 +32,4 @@ app.include_router(login.router)
 app.include_router(stocks.router)
 app.include_router(subscription.router)
 app.include_router(ai_analysis.router)
+app.include_router(ai_chat.router)

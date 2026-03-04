@@ -93,6 +93,41 @@ class StockHistoryResponse(BaseModel):
 class TodayTrendResponse(BaseModel):
     analysis: str
     stocks_analyzed: int
+
+
+class ChatMessageRequest(BaseModel):
+    message:str
+    session_id: Optional[UUID] = None
+
+
+class ChatMessageOut(BaseModel):
+    id: UUID
+    role: str
+    content: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ChatResponse(BaseModel):
+    session_id: UUID
+    reply: str
+    messages: List[ChatMessageOut]
+
+
+class ChatSessionOut(BaseModel):
+    id: UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_atrributes = True
+
+
+
+
     
 
 
