@@ -49,3 +49,29 @@ def send_message(request:ChatMessageRequest, user: User=Depends(oauth2.get_curre
 
     return ChatResponse(session_id=session.id, reply=reply,messages=updated_messages)
 
+
+@router.get("/sessions", response_model=list[ChatSessionOut])
+def get_chat_sessions(user: User=Depends(oauth2.get_current_user), db: Session = Depends(get_db)):
+    chat_repo = ChatRepo(db)
+    return chat_repo.get_user_sessions(user.id)
+
+
+@router.get("/sessions/{session_id}/messages")
+def get_session_messages(session_id: UUID, user:User=Depends(oauth2.get_current_user), db: Session = Depends(get_db)):
+    chat_repo = ChatRepo(db)
+    session = chat_repo.get_session(session_id, user.id)
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
+    
+    messages = chat_repo.get_messages(session_id)
+    
+    return {"session_id": session_id, "title": session.title, "messages":messages}
+
+
+@router.delete("/sessions/{session_id}")
+def delete_chat_session(session_id:UUID, user: User=Depends(oauth2.get_current_user), db: Session = Depends(get_db)):
+    chat_repo = ChatRepo(db)
+    success = chat_repo.delete_session(session_id, user.id)
+    if not success:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
+    return {"detail": "Chat session deleted successfully"}
