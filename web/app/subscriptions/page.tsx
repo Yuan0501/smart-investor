@@ -10,7 +10,7 @@ import Input from "../components/Input";
 import StockRow from "../components/StockRow";
 import Spinner from "../components/Spinner";
 import ConfirmDialog from "../components/ConfirmDialog";
-import AiAnalysisPanel from "../components/AiAnalysisPanel";
+import AiChatPanel from "../components/AiChatPanel";
 
 import {
   fetchSubscriptions,
@@ -394,7 +394,7 @@ export default function SubscriptionsPage() {
 
         {/* ──────────── RIGHT COLUMN: AI Analysis — ENTIRELY NEW ──────────── */}
         <div className="overflow-auto scroll-panel">
-          <AiAnalysisPanel stockCount={subscriptions.length} />
+          <AiChatPanel stockCount={subscriptions.length} />
         </div>
       </div>
 
