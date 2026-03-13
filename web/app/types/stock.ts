@@ -49,3 +49,20 @@ export type TimePeriod =
   | "5y"
   | "10y"
   | "max";
+
+export interface NewsArticle {
+  title: string;
+  publisher: string;
+  link: string;
+  published_at: string;
+  thumbnail: string | null;
+  summary: string | null;
+  content_type: string | null;
+  related_stocks: string[];
+}
+
+export interface StockNewsResponse {
+  symbol: string;
+  articles: NewsArticle[];
+  count: number;
+}

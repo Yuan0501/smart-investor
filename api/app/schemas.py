@@ -126,6 +126,23 @@ class ChatSessionOut(BaseModel):
         from_atrributes = True
 
 
+class NewsArticle(BaseModel):
+    title: str
+    publisher: str
+    link: str
+    published_at: str
+    thumbnail:Optional[str] = None
+    summary: Optional[str] = None
+    content_type:Optional[str] = None
+    related_tickers: List[str] = []
+
+
+class StockNewsResponse(BaseModel):
+    symbol: str
+    articles: List[NewsArticle]
+    count: int
+
+
 
 
     

@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException, Depends
 import yfinance as yf
-from ..schemas import StockDetails, StockHistoryResponse
+from ..schemas import StockDetails, StockHistoryResponse,NewsArticle, StockNewsResponse
 from ..models import User
 from ..import oauth2
 from typing import Literal
+from datetime import datetime, timezone
 
 router = APIRouter(
     prefix="/api/stocks",
@@ -125,4 +126,63 @@ async def get_stock_history(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching stock history: {str(e)}")
+
+
+@router.get("/{symbol}/news", response_model=StockNewsResponse)
+def get_stock_news(symbol:str, limit:int = 10, user: User=Depends(oauth2.get_current_user)):
+    try:
+        stock = yf.Ticker(symbol.upper())
+        raw_news = stock.news
+        if not raw_news:
+            return StockNewsResponse(symbol=symbol.upper(), articles=[], count=0)
         
+        articles = []
+        for item in raw_news[:limit]:
+            content = item.get("content", {})
+
+            if not content:
+                continue
+
+            title = content.get("title","Untitled")
+            provider = content.get("provider",{})
+            publisher = provider.get("displayName","Unknown")
+
+            canonical_url = content.get("canonicalUrl",{})
+            link = canonical_url.get("url","")
+            published_at = content.get("pubDate","")
+            summary = content.get("summary","")
+            content_type = content.get("contentType","")
+            thumbnail_url = None
+            thumb_data = content.get("thumbnail")
+
+            if thumb_data and isinstance(thumb_data, dict):
+                resolutions = thumb_data.get("resolutions", [])
+                if resolutions:
+                    for res in resolutions:
+                        if res.get("tag") == "170x128":
+                            thumbnail_url = res.get("url")
+                            break
+                    
+                    if not thumbnail_url:
+                        thumbnail_url = thumb_data.get("originalUrl", resolutions[0].get("url"))
+        
+           
+            articles.append(
+                NewsArticle(
+                    title=title,
+                    publisher=publisher,
+                    link=link,
+                    published_at=published_at,
+                    thumbnail=thumbnail_url,
+                    summary=summary,
+                    content_type =content_type,
+                )
+            )
+        
+        return StockNewsResponse(
+            symbol=symbol.upper(),
+            articles=articles,
+            count=len(articles)
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching stock news: {str(e)}")

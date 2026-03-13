@@ -17,9 +17,9 @@ import Logo from "../../components/Logo";
 import Button from "../../components/Button";
 import Spinner from "../../components/Spinner";
 import Alert from "../../components/Alert";
-
 import StockChart from "../../components/StockChart";
 import PeriodSelector from "../../components/PeriodSelector";
+import NewsSection from "../../components/NewsSection";
 
 type AlertState = { type: "success" | "error"; message: string } | null;
 
@@ -367,6 +367,17 @@ export default function StockDetailsPage() {
               value={formatPercent(details.dividend_yield)}
             />
           </DataCard>
+        </div>
+
+        {/* ── Recent News ── */}
+        <div className="bg-white rounded-[12px] border border-[#e8eaed] shadow-[0_1px_3px_rgba(0,0,0,0.04)] p-6 mt-5">
+          <h3
+            className="text-[#a3adb8] uppercase tracking-[0.08em] font-bold m-0 mb-2"
+            style={{ fontSize: 10 }}
+          >
+            Recent News
+          </h3>
+          <NewsSection symbol={symbol} />
         </div>
       </main>
     </div>
