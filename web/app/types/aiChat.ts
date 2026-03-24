@@ -8,6 +8,7 @@ export interface ChatMessage {
 export interface ChatSendRequest {
   message: string;
   session_id?: string | null;
+  ticker?: string | null;
 }
 
 export interface ChatResponse {

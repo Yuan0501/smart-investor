@@ -13,6 +13,8 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 
 export default function RegisterPage() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -46,6 +48,8 @@ export default function RegisterPage() {
       const credentials: RegisterCredentials = {
         email,
         password,
+        first_name: firstName || undefined,
+        last_name: lastName || undefined,
       };
 
       //access the register service
@@ -84,6 +88,24 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit}>
+            <div className="flex gap-3">
+              <Input
+                id="reg-first-name"
+                label="First Name"
+                type="text"
+                value={firstName}
+                onChange={setFirstName}
+                placeholder="John"
+              />
+              <Input
+                id="reg-last-name"
+                label="Last Name"
+                type="text"
+                value={lastName}
+                onChange={setLastName}
+                placeholder="Doe"
+              />
+            </div>
             <Input
               id="reg-email"
               label="Email"

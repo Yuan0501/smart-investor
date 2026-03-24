@@ -23,21 +23,29 @@ def send_message(request:ChatMessageRequest, user: User=Depends(oauth2.get_curre
         if not session:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
     else:
-        title = request.message[:30] + "..." if len(request.message) > 30 else request.message
-        session = chat_repo.create_session(user.id, title=title)
+        if request.ticker:
+            session_type = "single_stock_analysis"
+            title = f"{request.ticker.upper()} Analysis"
+        else:
+            session_type = "stock_analysis"
+            title = request.message[:30] + "..." if len(request.message) > 30 else request.message
+        
+        session = chat_repo.create_session(user.id, session_type = session_type, title=title)
     
     chat_repo.add_message(session.id, "user",request.message)
 
     all_messages = chat_repo.get_messages(session.id)
 
     message_history = [{"role": msg.role, "content": msg.content} for msg in all_messages[:-1]]
-    # Get user subscriptions
-    subscriptions = sub_repo.get_user_subscriptions(user.id)
-    tickers = [sub["ticker"] for sub in subscriptions] if subscriptions else []
 
-    # Call AI
     try:
-        reply = ai_service.chat(message_history, request.message, tickers)
+        if request.ticker:
+            reply = ai_service.chat_single_stock(message_history, request.message, request.ticker)
+        else:
+            # Get user subscriptions
+            subscriptions = sub_repo.get_user_subscriptions(user.id)
+            tickers = [sub["ticker"] for sub in subscriptions] if subscriptions else []
+            reply = ai_service.chat(message_history, request.message, tickers)
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
     

@@ -113,3 +113,55 @@ class AIStockAnalysisService:
             return "Sorry, I couldn't generate a response at this time."
         except Exception as e:
             raise Exception(f"Error during AI chat response: {str(e)}")
+    
+
+    def chat_single_stock(self, messages_history: list, user_message: str, ticker: str) -> str:
+        system_prompt = f"""
+        You are a senior equity research analyst specializing in individual stock analysis.
+        The user is currently viewing the stock: {ticker}
+ 
+        Your role:
+        - Analyze why {ticker}'s price trend looks the way it does
+        - Search for and reference recent news, earnings reports, analyst actions,
+          macro events, and sector trends that impact {ticker}
+        - Explain the causal relationship between each news/event and the stock's movement
+        - Provide a structured, evidence-based assessment
+ 
+        Output structure for the FIRST analysis:
+        1. Current Trend Overview - brief summary of recent price action
+        2. Key News & Events - list the most impactful recent news, for each:
+           - What happened
+           - How it affected the stock and why
+        3. Technical & Flow Signals - any notable technical or flow signals
+        4. Short-Term Outlook - Bullish / Bearish / Neutral with reasoning
+ 
+        For follow-up questions, respond conversationally while staying evidence-based.
+ 
+        Rules:
+        - Use web search to retrieve up-to-date data
+        - Do not speculate without evidence
+        - If data is unavailable, explicitly say "Data not available"
+        - Do not include any URLs or source links in the output
+        - Be concise and structured
+        """
+        api_messages = [{"role": "system", "content": system_prompt}]
+        for msg in messages_history[-20:]:
+            api_messages.append({"role":msg["role"], "content": msg["content"]})
+        api_messages.append({"role":"user","content":user_message})
+
+        try:
+            response = self.client.responses.create(
+                model = "gpt-4o-mini",
+                tools=[{"type":"web_search_preview"}],
+                input = api_messages
+            )
+
+            for item in response.output:
+                if item.type == "message":
+                    for block in item.content:
+                        if block.type == "output_text":
+                            return block.text
+            return "Sorry, I couldn't generate a response at this time."
+        except Exception as e:
+            raise Exception(f"Error during AI chat response: {str(e)}")
+

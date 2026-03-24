@@ -6,12 +6,16 @@ from typing import Optional,List, Literal
 class UserCreate(BaseModel):
     email: str
     password: str
+    first_name:Optional[str] = None
+    last_name: Optional[str] = None
 
 
 class UserResponse(BaseModel):
     id: UUID
     email: str
     password_hash: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     created_at: datetime
 
     class Config:
@@ -21,6 +25,11 @@ class UserResponse(BaseModel):
 class UserLogin(BaseModel):
     email:str
     password:str
+
+
+class UserUpdate(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
 
 
 class Token(BaseModel):
@@ -98,6 +107,7 @@ class TodayTrendResponse(BaseModel):
 class ChatMessageRequest(BaseModel):
     message:str
     session_id: Optional[UUID] = None
+    ticker: Optional[str] = None
 
 
 class ChatMessageOut(BaseModel):

@@ -3,6 +3,7 @@ import {
   ChatSession,
   ChatMessage,
   SessionMessagesResponse,
+  ChatSendRequest,
 } from "../types/aiChat";
 import { getAuthToken } from "./authService";
 
@@ -18,19 +19,13 @@ function getAuthHeaders(): HeadersInit {
 }
 
 export async function sendChatMessage(
-  message: string,
-  sessionId?: string | null
+  request: ChatSendRequest
 ): Promise<ChatResponse> {
-  const body: Record<string, unknown> = { message };
-  if (sessionId) {
-    body.session_id = sessionId;
-  }
-
   const response = await fetch(`${API_BASE_URL}/ai-chat/send`, {
     method: "POST",
     headers: getAuthHeaders(),
     credentials: "include",
-    body: JSON.stringify(body),
+    body: JSON.stringify(request),
   });
 
   if (!response.ok) {

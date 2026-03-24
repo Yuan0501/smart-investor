@@ -83,7 +83,10 @@ export default function AiChatPanel({ stockCount }: AiChatPanelProps) {
       // Old: const data = await analyzeTodayTrend();
       //      setResult(data);
       // New:
-      const response = await sendChatMessage(message, currentSessionId);
+      const response = await sendChatMessage({
+        message: message,
+        session_id: currentSessionId,
+      });
 
       // 🆕 Replace optimistic messages with server-confirmed full list
       setMessages(response.messages);
@@ -124,7 +127,7 @@ export default function AiChatPanel({ stockCount }: AiChatPanelProps) {
   const isEmptyState = messages.length === 0 && !sending;
 
   return (
-    <div className="flex flex-col h-full gap-[14px]">
+    <div className="flex flex-col gap-[14px]">
       {/* ⚡ CHANGED: Header — old "Analyze" button removed, "New Chat" button added */}
       <div className="flex items-center justify-between shrink-0">
         <h2 className="text-[18px] font-bold text-[#1e3a5f] m-0">
@@ -163,7 +166,8 @@ export default function AiChatPanel({ stockCount }: AiChatPanelProps) {
         style={{
           border: "1px solid #ddd6fe",
           boxShadow: "0 2px 12px rgba(124, 58, 237, 0.06)",
-          minHeight: 0,
+          minHeight: 420,
+          maxHeight: "calc(100vh - 160px)",
         }}
       >
         {/* ── Empty state (similar style to old, but text/action changed) ── */}

@@ -11,6 +11,7 @@ import StockRow from "../components/StockRow";
 import Spinner from "../components/Spinner";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AiChatPanel from "../components/AiChatPanel";
+import UserMenu from "../components/UserMenu";
 
 import {
   fetchSubscriptions,
@@ -186,15 +187,7 @@ export default function SubscriptionsPage() {
         style={{ height: 58 }}
       >
         <Logo />
-        <Button
-          variant="secondary"
-          onClick={() => {
-            removeAuthToken();
-            router.push("/login");
-          }}
-        >
-          Logout
-        </Button>
+        <UserMenu />
       </nav>
 
       {/* ── CHANGED: alert is now above the two columns, not inside <main> ── */}
@@ -209,10 +202,12 @@ export default function SubscriptionsPage() {
       )}
 
       <div
-        className="flex-1 overflow-hidden max-w-[1200px] w-full mx-auto grid gap-5"
+        className="overflow-hidden max-w-[1200px] w-full mx-auto grid gap-5"
         style={{
           gridTemplateColumns: "1fr 1fr",
+          gridTemplateRows: "1fr",
           padding: "24px 28px 20px",
+          height: alert ? "calc(100vh - 58px - 60px)" : "calc(100vh - 58px)",
         }}
       >
         {/* ──────────── LEFT COLUMN: Subscriptions ──────────── */}
@@ -393,7 +388,7 @@ export default function SubscriptionsPage() {
         </div>
 
         {/* ──────────── RIGHT COLUMN: AI Analysis — ENTIRELY NEW ──────────── */}
-        <div className="overflow-auto scroll-panel">
+        <div className="self-start">
           <AiChatPanel stockCount={subscriptions.length} />
         </div>
       </div>
