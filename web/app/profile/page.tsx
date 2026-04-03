@@ -3,12 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import Logo from "../components/Logo";
 import Card from "../components/Card";
 import Input from "../components/Input";
 import Button from "../components/Button";
 import Alert from "../components/Alert";
 import Spinner from "../components/Spinner";
+import NavBar from "../components/NavBar";
 
 import { fetchCurrentUser, updateCurrentUser } from "../services/userService";
 import { removeAuthToken } from "../services/authService";
@@ -80,18 +80,7 @@ export default function ProfilePage() {
       style={{ fontFamily: "'Geist','SF Pro Display',system-ui,sans-serif" }}
     >
       {/* nav bar */}
-      <nav
-        className="bg-white border-b border-[#e8eaed] flex items-center justify-between px-7"
-        style={{ height: 58 }}
-      >
-        <Logo />
-        <Button
-          variant="secondary"
-          onClick={() => router.push("/subscriptions")}
-        >
-          ← Back
-        </Button>
-      </nav>
+      <NavBar />
 
       {/* content */}
       <main className="max-w-[480px] mx-auto px-5 py-10">

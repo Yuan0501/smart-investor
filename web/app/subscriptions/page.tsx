@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import Logo from "../components/Logo";
 import Alert from "../components/Alert";
 import Button from "../components/Button";
 import Input from "../components/Input";
@@ -11,7 +10,7 @@ import StockRow from "../components/StockRow";
 import Spinner from "../components/Spinner";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AiChatPanel from "../components/AiChatPanel";
-import UserMenu from "../components/UserMenu";
+import NavBar from "../components/NavBar";
 
 import {
   fetchSubscriptions,
@@ -182,13 +181,7 @@ export default function SubscriptionsPage() {
       style={{ fontFamily: "'Geist','SF Pro Display',system-ui,sans-serif" }}
     >
       {/* ── nav bar ── */}
-      <nav
-        className="bg-white border-b border-[#e8eaed] flex items-center justify-between px-7"
-        style={{ height: 58 }}
-      >
-        <Logo />
-        <UserMenu />
-      </nav>
+      <NavBar />
 
       {/* ── CHANGED: alert is now above the two columns, not inside <main> ── */}
       {alert && (

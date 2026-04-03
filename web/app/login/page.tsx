@@ -38,7 +38,7 @@ export default function LoginPage() {
       saveAuthToken(data.access_token);
 
       // redirect to home page
-      router.push("/subscriptions");
+      router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to login");
     } finally {

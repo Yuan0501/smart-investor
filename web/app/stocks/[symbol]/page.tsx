@@ -13,7 +13,7 @@ import {
   StockHistoryResponse,
   TimePeriod,
 } from "../../types/stock";
-import Logo from "../../components/Logo";
+
 import Button from "../../components/Button";
 import Spinner from "../../components/Spinner";
 import Alert from "../../components/Alert";
@@ -21,6 +21,7 @@ import StockChart from "../../components/StockChart";
 import PeriodSelector from "../../components/PeriodSelector";
 import NewsSection from "../../components/NewsSection";
 import StockAiChat from "../../components/StockAiChat";
+import NavBar from "../../components/NavBar";
 
 type AlertState = { type: "success" | "error"; message: string } | null;
 
@@ -138,18 +139,7 @@ export default function StockDetailsPage() {
           fontFamily: "'Geist','SF Pro Display',system-ui,sans-serif",
         }}
       >
-        <nav
-          className="bg-white border-b border-[#e8eaed] flex items-center justify-between px-7"
-          style={{ height: 58 }}
-        >
-          <Logo />
-          <Button
-            variant="secondary"
-            onClick={() => router.push("/subscriptions")}
-          >
-            ← Back
-          </Button>
-        </nav>
+        <NavBar />
         <div
           className="flex items-center justify-center"
           style={{ height: "calc(100vh - 58px)" }}
@@ -174,34 +164,7 @@ export default function StockDetailsPage() {
       style={{ fontFamily: "'Geist','SF Pro Display',system-ui,sans-serif" }}
     >
       {/* ── nav bar ── */}
-      <nav
-        className="bg-white border-b border-[#e8eaed] flex items-center justify-between px-7"
-        style={{ height: 58 }}
-      >
-        <Logo />
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setAiChatOpen(true)}
-            className="flex items-center gap-[6px] text-white border-none rounded-lg font-semibold cursor-pointer transition-all duration-200 hover:opacity-90"
-            style={{
-              background: "linear-gradient(135deg, #7c3aed, #a78bfa)",
-              padding: "8px 16px",
-              fontSize: 12.5,
-              boxShadow: "0 2px 10px rgba(124,58,237,0.25)",
-            }}
-          >
-            AI Analysis
-          </button>
-
-          <Button
-            variant="secondary"
-            onClick={() => router.push("/subscriptions")}
-          >
-            ← Back to Subscriptions
-          </Button>
-        </div>
-      </nav>
+      <NavBar />
 
       {/* ── main content ── */}
       <main className="max-w-[1040px] mx-auto px-5 py-8 box-border">

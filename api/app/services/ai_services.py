@@ -1,6 +1,6 @@
 from openai import OpenAI
 from ..core.config import settings
-from typing import List
+from typing import List, Optional
 
 class AIStockAnalysisService:
     def __init__(self):
@@ -164,4 +164,48 @@ class AIStockAnalysisService:
             return "Sorry, I couldn't generate a response at this time."
         except Exception as e:
             raise Exception(f"Error during AI chat response: {str(e)}")
+    
+
+    def generate_brief(self, tickers: list) -> str:
+        tickers_str = ", ".join(tickers)
+        context_block = ""
+ 
+        system_prompt = f"""
+        You are a concise market analyst writing a dashboard brief.
+        The user tracks these stocks: {tickers_str}
+        You may use web search to retrieve up-to-date market data.
+        Rules:
+        - Write exactly 3-5 sentences, no more
+        - Lead with the most important insight
+        - Mention specific stocks with actual numbers (price, % change)
+        - If news is relevant, tie it to stock movement in one sentence
+        - End with one forward-looking sentence (earnings, macro events)
+        - Do not include any URLs
+        - Do not use bullet points or headers — plain paragraph only
+        """
+ 
+        prompt = (
+            f"Write a brief market summary for my {len(tickers)} subscribed stocks today. "
+            f"({tickers_str}) today. Focus on what matters most right now."
+        )
+ 
+        try:
+            response = self.client.responses.create(
+                model="gpt-4o-mini",
+                tools=[{"type": "web_search_preview"}],
+                input=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+            )
+            for item in response.output:
+                if item.type == "message":
+                    for block in item.content:
+                        if block.type == "output_text":
+                            return block.text
+            return "Unable to generate market brief at this time."
+        except Exception as e:
+            raise Exception(f"Error generating AI brief: {str(e)}")
+
+
 
