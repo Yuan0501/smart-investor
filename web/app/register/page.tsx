@@ -26,7 +26,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
-    // 前端验证
+    // Client-side validation
     if (!email || !password || !confirmPassword) {
       setError("Please fill in all fields");
       return;

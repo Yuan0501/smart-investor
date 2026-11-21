@@ -22,25 +22,25 @@ export default function StockChart({
   period,
   basePrice,
 }: StockChartProps) {
-  // 格式化时间戳显示
+  // Format the x-axis timestamp
   const formatXAxis = (timestamp: string) => {
     const date = new Date(timestamp);
 
     if (period === "1d") {
-      // 1天显示小时:分钟
+      // 1d: show hour:minute
       return date.toLocaleTimeString("en-US", {
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
       });
     } else if (["1w", "1m"].includes(period)) {
-      // 1周/1月显示月/日
+      // 1w / 1m: show month and day
       return date.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       });
     } else {
-      // 长期显示年/月
+      // longer periods: show year and month
       return date.toLocaleDateString("en-US", {
         year: "numeric",
         month: "short",
@@ -48,12 +48,12 @@ export default function StockChart({
     }
   };
 
-  // 格式化价格显示
+  // Format a price for display
   const formatPrice = (value: number) => {
     return `$${value.toFixed(2)}`;
   };
 
-  // 自定义 Tooltip
+  // Custom tooltip
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
@@ -87,12 +87,12 @@ export default function StockChart({
     return null;
   };
 
-  // 计算价格涨跌来决定线条颜色
+  // Line color depends on whether price is up or down for the period
   const currentPrice = data[data.length - 1]?.price || 0;
   const priceChange = currentPrice - basePrice;
   const isPositive = priceChange >= 0;
 
-  const strokeColor = isPositive ? "#10b981" : "#ef4444"; // 绿色上涨，红色下跌
+  const strokeColor = isPositive ? "#10b981" : "#ef4444"; // green when up, red when down
   const gradientId = isPositive ? "colorPositive" : "colorNegative";
 
   if (data.length === 0) {
@@ -111,13 +111,13 @@ export default function StockChart({
           margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
         >
           <defs>
-            {/* 上涨渐变（绿色） */}
+            {/* Gradient for up (green) */}
             <linearGradient id="colorPositive" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
               <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
             </linearGradient>
 
-            {/* 下跌渐变（红色） */}
+            {/* Gradient for down (red) */}
             <linearGradient id="colorNegative" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ef4444" stopOpacity={0.3} />
               <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />

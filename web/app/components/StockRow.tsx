@@ -8,19 +8,19 @@ import type { Subscription } from "../types/subscription";
 /**
  * components/StockRow.tsx
  *
- * 接收后端返回的 Subscription 对象，直接渲染一行。
+ * Renders one row from a Subscription object returned by the backend.
  *
- * 涨跌判断逻辑（与原版 SubscriptionCard 一致）：
- *   changePercent 以 "+" 开头 → 涨（绿色）
- *   changePercent 以 "-" 开头 → 跌（红色）
- *   其他（如 "N/A") → 中性灰色
+ * Up/down logic:
+ *   priceChange starts with "+" → up (green)
+ *   priceChange starts with "-" → down (red)
+ *   anything else (e.g. "N/A") → neutral gray
  *
- * 视觉特征：
- *   • 左侧 3 px 彩色边框（绿/红/灰）— 一眼判断涨跌
- *   • hover 时整行背景随边框颜色变色
- *   • Remove 按钮静态时几乎透明，仅 hover 时显现
+ * Visual details:
+ *   • 3px colored left border (green/red/gray) to show direction at a glance
+ *   • on hover the row background tints to match the border
+ *   • the Remove button is nearly transparent until hover
  *
- * Grid 列（与 subscriptions/page.tsx 的 header 对齐）：
+ * Grid columns (aligned with the header in subscriptions/page.tsx):
  *   2.2fr   1fr   1fr   1fr   72px
  *   Stock   Price Change Since Remove
  */
@@ -41,17 +41,17 @@ export default function StockRow({
   const { ticker, name, currentPrice, priceChange, subscribed_at } =
     subscription;
 
-  // ── 涨跌判断 ──
+  // ── Up / down ──
   const isPositive = priceChange.startsWith("+");
   const isNegative = priceChange.startsWith("-");
 
-  // 左边框颜色
+  // Left border color
   const stripeColor = isPositive
     ? "#16a34a"
     : isNegative
     ? "#dc2626"
     : "#e8eaed";
-  // hover 背景
+  // Hover background
   const hoverBg = isPositive ? "#f0fdf4" : isNegative ? "#fef2f2" : "#f7f8fa";
   // badge
   const badgeBg = isPositive ? "#f0fdf4" : isNegative ? "#fef2f2" : "#f0f2f5";
@@ -61,14 +61,14 @@ export default function StockRow({
     ? "#fecaca"
     : "#e8eaed";
   const badgeText = isPositive ? "#16a34a" : isNegative ? "#dc2626" : "#6b7a8d";
-  // change 文字颜色
+  // Change text color
   const changeColor = isPositive
     ? "#16a34a"
     : isNegative
     ? "#dc2626"
     : "#6b7a8d";
 
-  // ── 格式化 ──
+  // ── Formatting ──
   const priceDisplay =
     typeof currentPrice === "number"
       ? `$${currentPrice.toLocaleString(undefined, {
