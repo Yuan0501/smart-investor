@@ -5,7 +5,7 @@ import {
 } from "../types/dashboard";
 
 import { getAuthToken } from "./authService";
-const API_BASE_URL = "http://localhost:8000/api";
+import { API_BASE_URL } from "./apiConfig";
 
 function getAuthHeaders(): HeadersInit {
   const token = getAuthToken();

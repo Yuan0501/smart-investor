@@ -6,7 +6,7 @@ import {
   StockNewsResponse,
 } from "../types/stock";
 
-const API_BASE_URL = "http://localhost:8000/api";
+import { API_BASE_URL } from "./apiConfig";
 
 function getAuthToken(): string | null {
   return localStorage.getItem("access_token");

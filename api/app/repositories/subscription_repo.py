@@ -1,50 +1,60 @@
+from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy.orm import Session
 from ..models import Subscription, Stock
 from uuid import UUID
 import yfinance as yf
 
 
+def _fetch_price(ticker: str) -> dict:
+    """Look up current price and change for one ticker. Network only, no DB access,
+    so it is safe to run in a worker thread. Always returns both keys."""
+    try:
+        info = yf.Ticker(ticker).info
+        # ETFs/funds often have no "currentPrice", only "regularMarketPrice"
+        current_price = info.get("currentPrice") or info.get("regularMarketPrice")
+        previous_close = info.get("previousClose") or info.get("regularMarketPreviousClose")
+
+        if current_price is None:
+            return {"currentPrice": "N/A", "priceChange": "N/A"}
+
+        price_change = "N/A"
+        if previous_close:
+            price_change = f"{current_price - previous_close:+.2f}"
+        return {"currentPrice": round(current_price, 2), "priceChange": price_change}
+    except Exception:
+        return {"currentPrice": "N/A", "priceChange": "N/A"}
+
+
 class SubscriptionRepo:
     def __init__(self, db: Session):
         self.db = db
-    
+
     def get_user_subscriptions(self, user_id: UUID):
         subscriptions = self.db.query(Subscription).filter(Subscription.user_id == user_id).all()
+        if not subscriptions:
+            return []
 
-        results = []
-        for sub in subscriptions:
-            try:
-                stock = yf.Ticker(sub.ticker)
-                stock_info = stock.info
-            
-                current_price = stock_info.get("currentPrice", "N/A")
-                previous_close = stock_info.get("previousClose", "N/A")
+        # Read everything we need from the DB here, in the request thread:
+        # the Session must not be touched from worker threads.
+        rows = [
+            {"ticker": sub.ticker, "name": sub.stock.name, "subscribed_at": sub.created_at}
+            for sub in subscriptions
+        ]
 
-                if current_price != "N/A" and previous_close != "N/A":
-                    price_change = current_price - previous_close
-                    price_change_display = f"{price_change:+.2f}"
-                
-                else:
-                    change_percent = "N/A"
-                
-                results.append({
-                    "ticker":sub.ticker,
-                    "name": sub.stock.name,
-                    "currentPrice": current_price,
-                    "priceChange": price_change_display,
-                    "subscribed_at": sub.created_at
-                })
+        # Fetch prices for all tickers at the same time instead of one by one.
+        with ThreadPoolExecutor(max_workers=min(8, len(rows))) as pool:
+            prices = list(pool.map(_fetch_price, [row["ticker"] for row in rows]))
 
-            except:
-                results.append({
-                    "ticker":sub.ticker,
-                    "name": sub.stock.name,
-                    "currentPrice": "N/A",
-                    "changePercent": "N/A",
-                    "subscribed_at": sub.created_at
-                })
-        
-        return results
+        return [
+            {
+                "ticker": row["ticker"],
+                "name": row["name"],
+                "currentPrice": price["currentPrice"],
+                "priceChange": price["priceChange"],
+                "subscribed_at": row["subscribed_at"],
+            }
+            for row, price in zip(rows, prices)
+        ]
     
 
     def add_subscription(self,user_id:UUID, ticker:str):
@@ -137,7 +147,7 @@ class SubscriptionRepo:
                 "type": "EQUITY"
             }]
 
-        except:
+        except Exception:
             return []
 
     

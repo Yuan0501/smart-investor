@@ -9,3 +9,4 @@ pyjwt
 python-multipart
 pydantic-settings
 openai
+alembic

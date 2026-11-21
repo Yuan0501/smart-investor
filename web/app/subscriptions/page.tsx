@@ -64,7 +64,7 @@ export default function SubscriptionsPage() {
         err instanceof Error ? err.message : "Failed to load subscriptions";
       setAlert({ type: "error", message: msg });
 
-      // 401 → 跳回 login（与原版一致）
+      // 401 → back to login
       if (msg.includes("Unauthorized")) {
         router.push("/login");
       }
@@ -386,7 +386,7 @@ export default function SubscriptionsPage() {
         </div>
       </div>
 
-      {/* ← 新增：确认对话框组件 */}
+      {/* Confirm dialog for removing a subscription */}
       <ConfirmDialog
         isOpen={confirmDialog.isOpen}
         title="Unsubscribe"

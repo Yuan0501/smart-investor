@@ -101,7 +101,7 @@ export default function StockDetailsPage() {
     setSelectedPeriod(period as TimePeriod);
   };
 
-  // ── 格式化辅助函数 ──
+  // ── Formatting helpers ──
   const formatNumber = (num: number | null, decimals: number = 2) => {
     if (num === null) return "N/A";
     return num.toLocaleString("en-US", {
@@ -203,7 +203,7 @@ export default function StockDetailsPage() {
           </p>
 
           <div className="grid grid-cols-2 gap-3">
-            {/* Today 卡片 */}
+            {/* Today card */}
             {details.regular_market_change !== null &&
               details.regular_market_change_percent !== null && (
                 <div className="bg-[#f7f8fa] rounded-[8px] p-3">
@@ -242,7 +242,7 @@ export default function StockDetailsPage() {
                 </div>
               )}
 
-            {/* After Hours 卡片 */}
+            {/* After Hours card */}
             {details.post_market_price !== null &&
               details.post_market_change !== null &&
               details.post_market_change_percent !== null && (
@@ -373,7 +373,7 @@ export default function StockDetailsPage() {
   );
 }
 
-// ── 数据卡片组件 ──
+// ── Data card component ──
 function DataCard({
   title,
   children,
@@ -394,7 +394,7 @@ function DataCard({
   );
 }
 
-// ── 数据行组件 ──
+// ── Data row component ──
 function DataRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between items-center">

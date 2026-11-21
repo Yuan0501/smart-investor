@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 from uuid import UUID
 from typing import Optional,List, Literal
@@ -13,13 +13,11 @@ class UserCreate(BaseModel):
 class UserResponse(BaseModel):
     id: UUID
     email: str
-    password_hash: str
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserLogin(BaseModel):
@@ -116,8 +114,7 @@ class ChatMessageOut(BaseModel):
     content: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ChatResponse(BaseModel):
@@ -132,8 +129,7 @@ class ChatSessionOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_atrributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class NewsArticle(BaseModel):

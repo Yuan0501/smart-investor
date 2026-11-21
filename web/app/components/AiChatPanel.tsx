@@ -1,13 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-// ⚡ CHANGED: import from new chat service instead of old aiAnalysisService
-// Old: import { analyzeTodayTrend } from "../services/aiAnalysisService";
 import { sendChatMessage } from "../services/aiChatService";
-// ⚡ CHANGED: use ChatMessage type instead of TodayTrendResponse
-// Old: import { TodayTrendResponse } from "../types/aiAnalysis";
 import { ChatMessage } from "../types/aiChat";
-import AiMarkdown from "./AiMarkdown"; // ✅ KEPT: reused from old version
+import AiMarkdown from "./AiMarkdown";
 
 /**
  * components/AiChatPanel.tsx

@@ -1,16 +1,12 @@
 from fastapi import FastAPI
 from .routers import register, stocks, login, subscription, ai_analysis, ai_chat,dashboard
-from . import models
-from .database import engine
 
 from fastapi.middleware.cors import CORSMiddleware
 
-# print("Dropping all tables")
-# models.Base.metadata.drop_all(bind=engine)
-
-# create database tables
-models.Base.metadata.create_all(bind=engine)
-print("Database tables created.")
+# Database tables are managed by Alembic (api/migrations), not created here.
+# After changing models.py, from the repo root:
+#   alembic revision --autogenerate -m "describe the change"
+#   alembic upgrade head
 
 app = FastAPI()
 

@@ -7,7 +7,7 @@ import {
 } from "../types/aiChat";
 import { getAuthToken } from "./authService";
 
-const API_BASE_URL = "http://localhost:8000/api";
+import { API_BASE_URL } from "./apiConfig";
 
 // Helper to build authorized headers
 function getAuthHeaders(): HeadersInit {

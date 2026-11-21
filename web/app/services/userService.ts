@@ -1,7 +1,7 @@
 import { UserResponse, UserUpdate } from "../types/user";
 import { getAuthToken } from "./authService";
 
-const API_BASE_URL = "http://localhost:8000/api";
+import { API_BASE_URL } from "./apiConfig";
 
 function getAuthHeaders(): HeadersInit {
   const token = getAuthToken();
@@ -34,10 +34,10 @@ export async function fetchCurrentUser(): Promise<UserResponse> {
 }
 
 export async function updateCurrentUser(
-  updateData: UserUpdate
+  updateData: UserUpdate,
 ): Promise<UserResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/users/me`, {
+    const response = await fetch(`${API_BASE_URL}/user/me`, {
       method: "PATCH",
       headers: getAuthHeaders(),
       body: JSON.stringify(updateData),
