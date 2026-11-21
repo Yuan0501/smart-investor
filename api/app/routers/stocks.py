@@ -60,7 +60,7 @@ def get_stock_details(symbol: str, user: User=Depends(oauth2.get_current_user)):
 @router.get("/{symbol}/history", response_model=StockHistoryResponse)
 async def get_stock_history(
     symbol:str, 
-    period:Literal['1d', '1w', '1m', '3m', '6m', 'ytd','1y','2y','5y','10y','max']='id',
+    period:Literal['1d', '1w', '1m', '3m', '6m', 'ytd','1y','2y','5y','10y','max']='1d',
     current_user:User=Depends(oauth2.get_current_user)
     ):
     try:
@@ -99,7 +99,7 @@ async def get_stock_history(
         hist = stock.history(period=yf_period, interval=yf_interval)
 
         if hist.empty:
-            raise HTTPException(status_code=404, detail="No historical data found for for {symbol}")
+            raise HTTPException(status_code=404, detail=f"No historical data found for {symbol}")
         
         data_points = []
         for index, row in hist.iterrows():
