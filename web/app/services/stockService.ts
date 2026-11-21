@@ -2,7 +2,6 @@ import {
   StockDetails,
   StockHistoryResponse,
   TimePeriod,
-  NewsArticle,
   StockNewsResponse,
 } from "../types/stock";
 
