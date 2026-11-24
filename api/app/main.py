@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from .routers import register, stocks, login, subscription, ai_analysis, ai_chat,dashboard
+from .routers import register, stocks, login, subscription, ai_chat,dashboard
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -27,6 +27,5 @@ app.include_router(register.router)
 app.include_router(login.router)
 app.include_router(stocks.router)
 app.include_router(subscription.router)
-app.include_router(ai_analysis.router)
 app.include_router(ai_chat.router)
 app.include_router(dashboard.router)
