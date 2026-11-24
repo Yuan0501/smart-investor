@@ -39,8 +39,7 @@ export default function StockRow({
 }: StockRowProps) {
   const [hovered, setHovered] = useState(false);
   const router = useRouter();
-  const { ticker, name, currentPrice, priceChange, subscribed_at } =
-    subscription;
+  const { ticker, name, currentPrice, priceChange } = subscription;
 
   // ── Up / down ──
   const isPositive = priceChange.startsWith("+");

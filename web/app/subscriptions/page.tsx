@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import Alert from "../components/Alert";
@@ -41,20 +41,10 @@ export default function SubscriptionsPage() {
 
   const router = useRouter();
 
-  // Load subscriptions when component mounts
-  useEffect(() => {
-    loadSubscriptions();
-  }, []);
-
-  // ── auto-dismiss alert after 3.2 s ──────────────────────────────────
-  useEffect(() => {
-    if (!alert) return;
-    const timer = setTimeout(() => setAlert(null), 3200);
-    return () => clearTimeout(timer);
-  }, [alert]);
-
-  // Fetch user's subscriptions from backend
-  async function loadSubscriptions() {
+  // Fetch user's subscriptions from backend. Also called again after
+  // subscribing / unsubscribing. useCallback keeps it the same function so
+  // it can be a useEffect dependency.
+  const loadSubscriptions = useCallback(async () => {
     try {
       setLoading(true);
       const data = await fetchSubscriptions();
@@ -72,7 +62,19 @@ export default function SubscriptionsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [router]);
+
+  // Load subscriptions when component mounts
+  useEffect(() => {
+    loadSubscriptions();
+  }, [loadSubscriptions]);
+
+  // ── auto-dismiss alert after 3.2 s ──────────────────────────────────
+  useEffect(() => {
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(null), 3200);
+    return () => clearTimeout(timer);
+  }, [alert]);
 
   // Handle search input with debounce
   async function handleSearch() {

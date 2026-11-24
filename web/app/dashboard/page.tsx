@@ -5,7 +5,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import Logo from "../components/Logo";
 import Spinner from "../components/Spinner";
 import AiMarkdown from "../components/AiMarkdown";
 import NavBar from "../components/NavBar";
@@ -74,7 +73,7 @@ export default function DashboardPage() {
       .then(setAiBrief)
       .catch(() => {}) // non-critical, fail silently
       .finally(() => setAiBriefLoading(false));
-  }, []);
+  }, [router]); // router is stable, so this still runs once on mount
 
   // ── Greeting based on time ──
   function getGreeting(): string {
@@ -430,6 +429,9 @@ function NewsCard({ article }: { article: DashboardNewsArticle }) {
     >
       {/* Thumbnail */}
       {article.thumbnail ? (
+        // Plain <img>: thumbnails come from many news hosts, and next/image
+        // would need every host listed in next.config.ts.
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={article.thumbnail}
           alt=""

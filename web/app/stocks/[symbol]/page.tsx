@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   fetchStockDetails,
@@ -16,7 +16,6 @@ import {
   TimePeriod,
 } from "../../types/stock";
 
-import Button from "../../components/Button";
 import Spinner from "../../components/Spinner";
 import Alert from "../../components/Alert";
 import StockChart from "../../components/StockChart";
@@ -44,26 +43,9 @@ export default function StockDetailsPage() {
 
   const [aiChatOpen, setAiChatOpen] = useState(false);
 
-  useEffect(() => {
-    if (symbol) {
-      loadStockDetails();
-    }
-  }, [symbol]);
-
-  useEffect(() => {
-    if (symbol) {
-      loadStockHistory();
-    }
-  }, [symbol, selectedPeriod]);
-
-  // ── auto-dismiss alert after 3.2 s ──
-  useEffect(() => {
-    if (!alert) return;
-    const timer = setTimeout(() => setAlert(null), 3200);
-    return () => clearTimeout(timer);
-  }, [alert]);
-
-  async function loadStockDetails() {
+  // useCallback keeps each loader the same function until its inputs
+  // change, so it can be listed as a useEffect dependency below.
+  const loadStockDetails = useCallback(async () => {
     try {
       setLoading(true);
       const data = await fetchStockDetails(symbol);
@@ -80,9 +62,9 @@ export default function StockDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [symbol, router]);
 
-  async function loadStockHistory() {
+  const loadStockHistory = useCallback(async () => {
     try {
       setChartLoading(true);
       const data = await fetchStockHistory(symbol, selectedPeriod);
@@ -98,10 +80,29 @@ export default function StockDetailsPage() {
     } finally {
       setChartLoading(false);
     }
-  }
+  }, [symbol, selectedPeriod, router]);
 
-  const handlePeriodChange = (period: string) => {
-    setSelectedPeriod(period as TimePeriod);
+  useEffect(() => {
+    if (symbol) {
+      loadStockDetails();
+    }
+  }, [symbol, loadStockDetails]);
+
+  useEffect(() => {
+    if (symbol) {
+      loadStockHistory();
+    }
+  }, [symbol, loadStockHistory]);
+
+  // ── auto-dismiss alert after 3.2 s ──
+  useEffect(() => {
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(null), 3200);
+    return () => clearTimeout(timer);
+  }, [alert]);
+
+  const handlePeriodChange = (period: TimePeriod) => {
+    setSelectedPeriod(period);
   };
 
   // ── Formatting helpers ──

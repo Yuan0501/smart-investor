@@ -39,7 +39,7 @@ export default function ProfilePage() {
         }
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]); // router is stable, so this still runs once on mount
 
   // Auto-dismiss alert
   useEffect(() => {

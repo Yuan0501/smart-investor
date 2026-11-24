@@ -105,6 +105,9 @@ export default function NewsSection({ symbol }: NewsSectionProps) {
             }}
           >
             {article.thumbnail ? (
+              // Plain <img>: thumbnails come from many news hosts, and next/image
+              // would need every host listed in next.config.ts.
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={article.thumbnail}
                 alt=""
