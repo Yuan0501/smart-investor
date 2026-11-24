@@ -1,8 +1,11 @@
+import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Iterable, List, Optional
 
 import yfinance as yf
+
+logger = logging.getLogger(__name__)
 
 MARKET_INDICES = [
     {"symbol": "^GSPC", "name": "S&P 500"},
@@ -101,10 +104,11 @@ def _pick_thumbnail(thumb_data) -> Optional[str]:
 
 
 def _fetch_news(t: str) -> list:
-    """Raw news items for one ticker; empty list on any error."""
+    """Raw news items for one ticker; empty list on any error (logged)."""
     try:
         return yf.Ticker(t).news or []
-    except Exception:
+    except Exception as e:
+        logger.warning("Could not fetch news for %s: %s", t, e)
         return []
 
 

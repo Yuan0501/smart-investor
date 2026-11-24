@@ -97,11 +97,6 @@ class StockHistoryResponse(BaseModel):
         }
 
 
-class TodayTrendResponse(BaseModel):
-    analysis: str
-    stocks_analyzed: int
-
-
 class ChatMessageRequest(BaseModel):
     message:str
     session_id: Optional[UUID] = None
