@@ -21,11 +21,14 @@ function getAuthHeaders(): HeadersInit {
 
 export async function fetchStockDetails(symbol: string): Promise<StockDetails> {
   try {
-    const response = await fetch(`${API_BASE_URL}/stocks/${symbol}/details`, {
-      method: "GET",
-      headers: getAuthHeaders(),
-      credentials: "include",
-    });
+    const response = await fetch(
+      `${API_BASE_URL}/stocks/${encodeURIComponent(symbol)}/details`,
+      {
+        method: "GET",
+        headers: getAuthHeaders(),
+        credentials: "include",
+      }
+    );
 
     if (!response.ok) {
       if (response.status === 401) {
@@ -46,7 +49,7 @@ export async function fetchStockHistory(
 ): Promise<StockHistoryResponse> {
   try {
     const response = await fetch(
-      `${API_BASE_URL}/stocks/${symbol}/history?period=${period}`,
+      `${API_BASE_URL}/stocks/${encodeURIComponent(symbol)}/history?period=${period}`,
       {
         method: "GET",
         headers: getAuthHeaders(),
@@ -73,7 +76,7 @@ export async function fetchStockNews(
 ): Promise<StockNewsResponse> {
   try {
     const response = await fetch(
-      `${API_BASE_URL}/stocks/${symbol}/news?limit=${limit}`,
+      `${API_BASE_URL}/stocks/${encodeURIComponent(symbol)}/news?limit=${limit}`,
       {
         method: "GET",
         headers: getAuthHeaders(),

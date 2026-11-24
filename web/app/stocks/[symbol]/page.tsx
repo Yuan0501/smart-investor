@@ -29,7 +29,11 @@ type AlertState = { type: "success" | "error"; message: string } | null;
 export default function StockDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const symbol = (params.symbol as string)?.toUpperCase();
+  // The route param arrives URL-encoded (e.g. "%5EGSPC" for ^GSPC), so
+  // decode it to get the real ticker for display, priceUnit and AI chat.
+  const symbol = params.symbol
+    ? decodeURIComponent(params.symbol as string).toUpperCase()
+    : "";
 
   const [details, setDetails] = useState<StockDetails | null>(null);
   const [loading, setLoading] = useState(true);
