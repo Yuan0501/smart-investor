@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, HTTPException, Depends
 import yfinance as yf
 from ..schemas import StockDetails, StockHistoryResponse,NewsArticle, StockNewsResponse
@@ -5,6 +6,8 @@ from ..models import User
 from ..import oauth2
 from typing import Literal
 from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/stocks",
@@ -132,7 +135,13 @@ async def get_stock_history(
 def get_stock_news(symbol:str, limit:int = 10, user: User=Depends(oauth2.get_current_user)):
     try:
         stock = yf.Ticker(symbol.upper())
-        raw_news = stock.news
+        # News is optional on the page: if Yahoo/yfinance fails, log it and
+        # return an empty list instead of a 500. Parsing errors below still 500.
+        try:
+            raw_news = stock.news
+        except Exception as e:
+            logger.warning("Could not fetch news for %s: %s", symbol.upper(), e)
+            return StockNewsResponse(symbol=symbol.upper(), articles=[], count=0)
         if not raw_news:
             return StockNewsResponse(symbol=symbol.upper(), articles=[], count=0)
         
