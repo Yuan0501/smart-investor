@@ -223,7 +223,7 @@ export default function StockDetailsPage() {
                           : "#dc2626",
                     }}
                   >
-                    {details.regular_market_change >= 0 ? "+" : ""}$
+                    {details.regular_market_change >= 0 ? "+" : "-"}$
                     {Math.abs(details.regular_market_change).toFixed(2)}
                   </p>
                   <p
@@ -267,7 +267,7 @@ export default function StockDetailsPage() {
                         details.post_market_change >= 0 ? "#16a34a" : "#dc2626",
                     }}
                   >
-                    {details.post_market_change >= 0 ? "+" : ""}$
+                    {details.post_market_change >= 0 ? "+" : "-"}$
                     {Math.abs(details.post_market_change).toFixed(2)} (
                     {details.post_market_change_percent >= 0 ? "+" : ""}
                     {details.post_market_change_percent.toFixed(2)}%)
