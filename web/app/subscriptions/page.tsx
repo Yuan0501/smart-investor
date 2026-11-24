@@ -64,8 +64,9 @@ export default function SubscriptionsPage() {
         err instanceof Error ? err.message : "Failed to load subscriptions";
       setAlert({ type: "error", message: msg });
 
-      // 401 → back to login
+      // 401 → clear the stale token and go back to login
       if (msg.includes("Unauthorized")) {
+        removeAuthToken();
         router.push("/login");
       }
     } finally {

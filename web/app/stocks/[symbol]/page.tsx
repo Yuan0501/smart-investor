@@ -8,6 +8,7 @@ import {
   fetchStockDetails,
   fetchStockHistory,
 } from "../../services/stockService";
+import { removeAuthToken } from "../../services/authService";
 import {
   StockDetails,
   StockHistoryResponse,
@@ -72,6 +73,7 @@ export default function StockDetailsPage() {
       setAlert({ type: "error", message: msg });
 
       if (msg.includes("Unauthorized")) {
+        removeAuthToken();
         router.push("/login");
       }
     } finally {
@@ -88,8 +90,8 @@ export default function StockDetailsPage() {
       const msg =
         err instanceof Error ? err.message : "Failed to load stock history";
       setAlert({ type: "error", message: msg });
-      setAlert({ type: "error", message: msg });
       if (msg.includes("Unauthorized")) {
+        removeAuthToken();
         router.push("/login");
       }
     } finally {
