@@ -10,17 +10,20 @@ import {
   Area,
 } from "recharts";
 import { StockDataPoint } from "../types/stock";
+import { priceUnit } from "../utils/format";
 
 interface StockChartProps {
   data: StockDataPoint[];
   period: string;
   basePrice: number;
+  ticker: string;
 }
 
 export default function StockChart({
   data,
   period,
   basePrice,
+  ticker,
 }: StockChartProps) {
   // Format the x-axis timestamp
   const formatXAxis = (timestamp: string) => {
@@ -48,9 +51,10 @@ export default function StockChart({
     }
   };
 
-  // Format a price for display
+  // Format a price for display ("$" for stocks/ETFs, none for indices)
+  const unit = priceUnit(ticker);
   const formatPrice = (value: number) => {
-    return `$${value.toFixed(2)}`;
+    return `${unit}${value.toFixed(2)}`;
   };
 
   // Custom tooltip

@@ -16,6 +16,7 @@ import {
   fetchDashboardAiBrief,
 } from "../services/dashboardService";
 import { removeAuthToken } from "../services/authService";
+import { priceUnit } from "../utils/format";
 
 import type {
   DashboardOverviewResponse,
@@ -388,7 +389,7 @@ function MoverCard({
           style={{ fontSize: 13, fontFamily: "'SF Mono',monospace" }}
         >
           {mover.price != null
-            ? `$${mover.price.toLocaleString("en-US", {
+            ? `${priceUnit(mover.ticker)}${mover.price.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}`

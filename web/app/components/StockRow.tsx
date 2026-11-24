@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "./Button";
 import type { Subscription } from "../types/subscription";
+import { priceUnit } from "../utils/format";
 
 /**
  * components/StockRow.tsx
@@ -71,7 +72,7 @@ export default function StockRow({
   // ── Formatting ──
   const priceDisplay =
     typeof currentPrice === "number"
-      ? `$${currentPrice.toLocaleString(undefined, {
+      ? `${priceUnit(ticker)}${currentPrice.toLocaleString(undefined, {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })}`
