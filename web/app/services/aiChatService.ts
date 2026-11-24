@@ -1,7 +1,6 @@
 import {
   ChatResponse,
   ChatSession,
-  ChatMessage,
   SessionMessagesResponse,
   ChatSendRequest,
 } from "../types/aiChat";

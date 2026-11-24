@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import Alert from "../components/Alert";
@@ -41,20 +41,10 @@ export default function SubscriptionsPage() {
 
   const router = useRouter();
 
-  // Load subscriptions when component mounts
-  useEffect(() => {
-    loadSubscriptions();
-  }, []);
-
-  // ── auto-dismiss alert after 3.2 s ──────────────────────────────────
-  useEffect(() => {
-    if (!alert) return;
-    const timer = setTimeout(() => setAlert(null), 3200);
-    return () => clearTimeout(timer);
-  }, [alert]);
-
-  // Fetch user's subscriptions from backend
-  async function loadSubscriptions() {
+  // Fetch user's subscriptions from backend. Also called again after
+  // subscribing / unsubscribing. useCallback keeps it the same function so
+  // it can be a useEffect dependency.
+  const loadSubscriptions = useCallback(async () => {
     try {
       setLoading(true);
       const data = await fetchSubscriptions();
@@ -64,14 +54,27 @@ export default function SubscriptionsPage() {
         err instanceof Error ? err.message : "Failed to load subscriptions";
       setAlert({ type: "error", message: msg });
 
-      // 401 → back to login
+      // 401 → clear the stale token and go back to login
       if (msg.includes("Unauthorized")) {
+        removeAuthToken();
         router.push("/login");
       }
     } finally {
       setLoading(false);
     }
-  }
+  }, [router]);
+
+  // Load subscriptions when component mounts
+  useEffect(() => {
+    loadSubscriptions();
+  }, [loadSubscriptions]);
+
+  // ── auto-dismiss alert after 3.2 s ──────────────────────────────────
+  useEffect(() => {
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(null), 3200);
+    return () => clearTimeout(timer);
+  }, [alert]);
 
   // Handle search input with debounce
   async function handleSearch() {
@@ -313,8 +316,8 @@ export default function SubscriptionsPage() {
               className="text-[#a3adb8] m-0 mt-[12px]"
               style={{ fontSize: 11 }}
             >
-              💡 Search by company name (e.g., "Apple") or ticker symbol (e.g.,
-              "AAPL")
+              💡 Search by company name (e.g., &quot;Apple&quot;) or ticker
+              symbol (e.g., &quot;AAPL&quot;)
             </p>
           </div>
 

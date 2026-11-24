@@ -2,19 +2,20 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   fetchStockDetails,
   fetchStockHistory,
 } from "../../services/stockService";
+import { removeAuthToken } from "../../services/authService";
+import { priceUnit } from "../../utils/format";
 import {
   StockDetails,
   StockHistoryResponse,
   TimePeriod,
 } from "../../types/stock";
 
-import Button from "../../components/Button";
 import Spinner from "../../components/Spinner";
 import Alert from "../../components/Alert";
 import StockChart from "../../components/StockChart";
@@ -28,7 +29,11 @@ type AlertState = { type: "success" | "error"; message: string } | null;
 export default function StockDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const symbol = (params.symbol as string)?.toUpperCase();
+  // The route param arrives URL-encoded (e.g. "%5EGSPC" for ^GSPC), so
+  // decode it to get the real ticker for display, priceUnit and AI chat.
+  const symbol = params.symbol
+    ? decodeURIComponent(params.symbol as string).toUpperCase()
+    : "";
 
   const [details, setDetails] = useState<StockDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,26 +47,9 @@ export default function StockDetailsPage() {
 
   const [aiChatOpen, setAiChatOpen] = useState(false);
 
-  useEffect(() => {
-    if (symbol) {
-      loadStockDetails();
-    }
-  }, [symbol]);
-
-  useEffect(() => {
-    if (symbol) {
-      loadStockHistory();
-    }
-  }, [symbol, selectedPeriod]);
-
-  // ── auto-dismiss alert after 3.2 s ──
-  useEffect(() => {
-    if (!alert) return;
-    const timer = setTimeout(() => setAlert(null), 3200);
-    return () => clearTimeout(timer);
-  }, [alert]);
-
-  async function loadStockDetails() {
+  // useCallback keeps each loader the same function until its inputs
+  // change, so it can be listed as a useEffect dependency below.
+  const loadStockDetails = useCallback(async () => {
     try {
       setLoading(true);
       const data = await fetchStockDetails(symbol);
@@ -72,14 +60,15 @@ export default function StockDetailsPage() {
       setAlert({ type: "error", message: msg });
 
       if (msg.includes("Unauthorized")) {
+        removeAuthToken();
         router.push("/login");
       }
     } finally {
       setLoading(false);
     }
-  }
+  }, [symbol, router]);
 
-  async function loadStockHistory() {
+  const loadStockHistory = useCallback(async () => {
     try {
       setChartLoading(true);
       const data = await fetchStockHistory(symbol, selectedPeriod);
@@ -88,20 +77,42 @@ export default function StockDetailsPage() {
       const msg =
         err instanceof Error ? err.message : "Failed to load stock history";
       setAlert({ type: "error", message: msg });
-      setAlert({ type: "error", message: msg });
       if (msg.includes("Unauthorized")) {
+        removeAuthToken();
         router.push("/login");
       }
     } finally {
       setChartLoading(false);
     }
-  }
+  }, [symbol, selectedPeriod, router]);
 
-  const handlePeriodChange = (period: string) => {
-    setSelectedPeriod(period as TimePeriod);
+  useEffect(() => {
+    if (symbol) {
+      loadStockDetails();
+    }
+  }, [symbol, loadStockDetails]);
+
+  useEffect(() => {
+    if (symbol) {
+      loadStockHistory();
+    }
+  }, [symbol, loadStockHistory]);
+
+  // ── auto-dismiss alert after 3.2 s ──
+  useEffect(() => {
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(null), 3200);
+    return () => clearTimeout(timer);
+  }, [alert]);
+
+  const handlePeriodChange = (period: TimePeriod) => {
+    setSelectedPeriod(period);
   };
 
   // ── Formatting helpers ──
+  // "$" for stocks/ETFs, no prefix for indices (points, not dollars)
+  const unit = priceUnit(symbol);
+
   const formatNumber = (num: number | null, decimals: number = 2) => {
     if (num === null) return "N/A";
     return num.toLocaleString("en-US", {
@@ -199,7 +210,8 @@ export default function StockDetailsPage() {
             Current Price
           </h2>
           <p className="text-[#1e3a5f] font-bold m-0" style={{ fontSize: 40 }}>
-            ${formatNumber(details.current_price)}
+            {unit}
+            {formatNumber(details.current_price)}
           </p>
 
           <div className="grid grid-cols-2 gap-3">
@@ -223,7 +235,8 @@ export default function StockDetailsPage() {
                           : "#dc2626",
                     }}
                   >
-                    {details.regular_market_change >= 0 ? "+" : ""}$
+                    {details.regular_market_change >= 0 ? "+" : "-"}
+                    {unit}
                     {Math.abs(details.regular_market_change).toFixed(2)}
                   </p>
                   <p
@@ -257,7 +270,8 @@ export default function StockDetailsPage() {
                     className="text-[#1e3a5f] font-bold m-0 mb-1"
                     style={{ fontSize: 18 }}
                   >
-                    ${details.post_market_price.toFixed(2)}
+                    {unit}
+                    {details.post_market_price.toFixed(2)}
                   </p>
                   <p
                     className="font-semibold m-0"
@@ -267,7 +281,8 @@ export default function StockDetailsPage() {
                         details.post_market_change >= 0 ? "#16a34a" : "#dc2626",
                     }}
                   >
-                    {details.post_market_change >= 0 ? "+" : ""}$
+                    {details.post_market_change >= 0 ? "+" : "-"}
+                    {unit}
                     {Math.abs(details.post_market_change).toFixed(2)} (
                     {details.post_market_change_percent >= 0 ? "+" : ""}
                     {details.post_market_change_percent.toFixed(2)}%)
@@ -301,6 +316,7 @@ export default function StockDetailsPage() {
               data={historyData.data}
               period={selectedPeriod}
               basePrice={historyData.base_price}
+              ticker={symbol}
             />
           ) : (
             <div className="h-[400px] flex items-center justify-center text-[#6b7a8d]">
@@ -313,9 +329,9 @@ export default function StockDetailsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* Today's Trading */}
           <DataCard title="Today's Trading">
-            <DataRow label="Open" value={`$${formatNumber(details.open)}`} />
-            <DataRow label="High" value={`$${formatNumber(details.high)}`} />
-            <DataRow label="Low" value={`$${formatNumber(details.low)}`} />
+            <DataRow label="Open" value={`${unit}${formatNumber(details.open)}`} />
+            <DataRow label="High" value={`${unit}${formatNumber(details.high)}`} />
+            <DataRow label="Low" value={`${unit}${formatNumber(details.low)}`} />
             <DataRow label="Volume" value={formatNumber(details.volume, 0)} />
           </DataCard>
 
@@ -334,11 +350,11 @@ export default function StockDetailsPage() {
           <DataCard title="52 Week Range">
             <DataRow
               label="52W High"
-              value={`$${formatNumber(details.fifty_two_week_high)}`}
+              value={`${unit}${formatNumber(details.fifty_two_week_high)}`}
             />
             <DataRow
               label="52W Low"
-              value={`$${formatNumber(details.fifty_two_week_low)}`}
+              value={`${unit}${formatNumber(details.fifty_two_week_low)}`}
             />
             <DataRow
               label="Avg Volume"

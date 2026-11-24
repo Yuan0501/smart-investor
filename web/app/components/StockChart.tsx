@@ -9,18 +9,74 @@ import {
   ResponsiveContainer,
   Area,
 } from "recharts";
+import type { TooltipContentProps } from "recharts";
+import type {
+  NameType,
+  ValueType,
+} from "recharts/types/component/DefaultTooltipContent";
 import { StockDataPoint } from "../types/stock";
+import { priceUnit } from "../utils/format";
+
+// Format a price for display, e.g. "$123.45" or "7201.09" for an index
+function formatPrice(value: number, unit: string): string {
+  return `${unit}${value.toFixed(2)}`;
+}
+
+// Hover tooltip. Defined outside StockChart so React keeps the same
+// component between renders instead of remounting a new one each time.
+type ChartTooltipProps = Partial<
+  Pick<TooltipContentProps<ValueType, NameType>, "active" | "payload">
+> & {
+  period: string;
+  unit: string;
+};
+
+function ChartTooltip({ active, payload, period, unit }: ChartTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+
+  const data = payload[0].payload as StockDataPoint;
+  return (
+    <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+      <p className="text-xs text-gray-600 mb-1">
+        {new Date(data.timestamp).toLocaleString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: period === "1d" ? "2-digit" : undefined,
+          minute: period === "1d" ? "2-digit" : undefined,
+        })}
+      </p>
+      <p className="text-sm font-semibold text-gray-900">
+        Price: {formatPrice(data.price, unit)}
+      </p>
+      <p className="text-xs text-gray-600">
+        Open: {formatPrice(data.open, unit)}
+      </p>
+      <p className="text-xs text-gray-600">
+        High: {formatPrice(data.high, unit)}
+      </p>
+      <p className="text-xs text-gray-600">
+        Low: {formatPrice(data.low, unit)}
+      </p>
+      <p className="text-xs text-gray-600">
+        Volume: {data.volume.toLocaleString()}
+      </p>
+    </div>
+  );
+}
 
 interface StockChartProps {
   data: StockDataPoint[];
   period: string;
   basePrice: number;
+  ticker: string;
 }
 
 export default function StockChart({
   data,
   period,
   basePrice,
+  ticker,
 }: StockChartProps) {
   // Format the x-axis timestamp
   const formatXAxis = (timestamp: string) => {
@@ -48,44 +104,8 @@ export default function StockChart({
     }
   };
 
-  // Format a price for display
-  const formatPrice = (value: number) => {
-    return `$${value.toFixed(2)}`;
-  };
-
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-          <p className="text-xs text-gray-600 mb-1">
-            {new Date(data.timestamp).toLocaleString("en-US", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-              hour: period === "1d" ? "2-digit" : undefined,
-              minute: period === "1d" ? "2-digit" : undefined,
-            })}
-          </p>
-          <p className="text-sm font-semibold text-gray-900">
-            Price: {formatPrice(data.price)}
-          </p>
-          <p className="text-xs text-gray-600">
-            Open: {formatPrice(data.open)}
-          </p>
-          <p className="text-xs text-gray-600">
-            High: {formatPrice(data.high)}
-          </p>
-          <p className="text-xs text-gray-600">Low: {formatPrice(data.low)}</p>
-          <p className="text-xs text-gray-600">
-            Volume: {data.volume.toLocaleString()}
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
+  // "$" for stocks/ETFs, none for indices
+  const unit = priceUnit(ticker);
 
   // Line color depends on whether price is up or down for the period
   const currentPrice = data[data.length - 1]?.price || 0;
@@ -133,12 +153,21 @@ export default function StockChart({
             minTickGap={50}
           />
           <YAxis
-            tickFormatter={formatPrice}
+            tickFormatter={(value: number) => formatPrice(value, unit)}
             stroke="#6b7280"
             style={{ fontSize: "12px" }}
             domain={["auto", "auto"]}
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip
+            content={({ active, payload }) => (
+              <ChartTooltip
+                active={active}
+                payload={payload}
+                period={period}
+                unit={unit}
+              />
+            )}
+          />
           <Area
             type="monotone"
             dataKey="price"

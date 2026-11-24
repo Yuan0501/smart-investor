@@ -1,11 +1,11 @@
 import { TimePeriod } from "../types/stock";
 
 interface PeriodSelectorProps {
-  selectedPeriod: string;
-  onPeriodChange: (period: string) => void;
+  selectedPeriod: TimePeriod;
+  onPeriodChange: (period: TimePeriod) => void;
 }
 
-const periods = [
+const periods: { value: TimePeriod; label: string }[] = [
   { value: "1d", label: "1D" },
   { value: "1w", label: "1W" },
   { value: "1m", label: "1M" },

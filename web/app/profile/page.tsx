@@ -39,7 +39,7 @@ export default function ProfilePage() {
         }
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]); // router is stable, so this still runs once on mount
 
   // Auto-dismiss alert
   useEffect(() => {
@@ -56,10 +56,13 @@ export default function ProfilePage() {
         last_name: lastName,
       });
       setAlert({ type: "success", message: "Profile updated successfully!" });
-    } catch (err: any) {
+    } catch (err) {
       setAlert({
         type: "error",
-        message: err.message || "Failed to update profile",
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : "Failed to update profile",
       });
     } finally {
       setSaving(false);
