@@ -121,6 +121,10 @@ export default function StockDetailsPage() {
     });
   };
 
+  // Price with its unit; no unit when the value is missing ("N/A", not "$N/A")
+  const formatPrice = (num: number | null, prefix: string = unit) =>
+    num === null ? "N/A" : `${prefix}${formatNumber(num)}`;
+
   const formatLargeNumber = (num: number | null) => {
     if (num === null) return "N/A";
     if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
@@ -210,8 +214,7 @@ export default function StockDetailsPage() {
             Current Price
           </h2>
           <p className="text-[#1e3a5f] font-bold m-0" style={{ fontSize: 40 }}>
-            {unit}
-            {formatNumber(details.current_price)}
+            {formatPrice(details.current_price)}
           </p>
 
           <div className="grid grid-cols-2 gap-3">
@@ -329,16 +332,17 @@ export default function StockDetailsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* Today's Trading */}
           <DataCard title="Today's Trading">
-            <DataRow label="Open" value={`${unit}${formatNumber(details.open)}`} />
-            <DataRow label="High" value={`${unit}${formatNumber(details.high)}`} />
-            <DataRow label="Low" value={`${unit}${formatNumber(details.low)}`} />
+            <DataRow label="Open" value={formatPrice(details.open)} />
+            <DataRow label="High" value={formatPrice(details.high)} />
+            <DataRow label="Low" value={formatPrice(details.low)} />
             <DataRow label="Volume" value={formatNumber(details.volume, 0)} />
           </DataCard>
 
           {/* Valuation */}
           <DataCard title="Valuation">
             <DataRow label="P/E Ratio" value={formatNumber(details.pe_ratio)} />
-            <DataRow label="EPS" value={`$${formatNumber(details.eps)}`} />
+            {/* EPS is earnings per share, always in dollars */}
+            <DataRow label="EPS" value={formatPrice(details.eps, "$")} />
             <DataRow
               label="Market Cap"
               value={formatLargeNumber(details.market_cap)}
@@ -350,11 +354,11 @@ export default function StockDetailsPage() {
           <DataCard title="52 Week Range">
             <DataRow
               label="52W High"
-              value={`${unit}${formatNumber(details.fifty_two_week_high)}`}
+              value={formatPrice(details.fifty_two_week_high)}
             />
             <DataRow
               label="52W Low"
-              value={`${unit}${formatNumber(details.fifty_two_week_low)}`}
+              value={formatPrice(details.fifty_two_week_low)}
             />
             <DataRow
               label="Avg Volume"
