@@ -82,7 +82,11 @@ class SubscriptionRepo:
 
                 if not info or info.get('regularMarketPrice') is None:
                     return False
-                
+
+                # Only stocks, ETFs and indices, same rule as search
+                if info.get('quoteType') not in SUPPORTED_QUOTE_TYPES:
+                    return False
+
                 stock_name = info.get('longName', info.get('shortName', ticker_upper))
                 # create
                 stock = Stock(ticker=ticker_upper, name=stock_name)
@@ -151,7 +155,8 @@ class SubscriptionRepo:
             return [{
                 "ticker": ticker_upper,
                 "name" : info.get('longName', info.get('shortName', ticker_upper)),
-                "exchange": info.get('exchange', 'N/A'),
+                # Readable name ("NasdaqGM") like search's exchDisp; fall back to the code ("NGM")
+                "exchange": info.get('fullExchangeName') or info.get('exchange', 'N/A'),
                 "type": quote_type
             }]
 

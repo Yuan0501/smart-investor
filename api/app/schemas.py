@@ -78,8 +78,9 @@ class StockHistoryResponse(BaseModel):
     data: List[StockHistoryPoint]
     base_price:float
 
-    class Config:
-        json_schema_extra = {
+    # Example shown in the /docs API page
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "symbol": "AAPL",
                 "period": "1d",
@@ -95,6 +96,7 @@ class StockHistoryResponse(BaseModel):
                 ]
             }
         }
+    )
 
 
 class ChatMessageRequest(BaseModel):
