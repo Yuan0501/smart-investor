@@ -151,7 +151,8 @@ class SubscriptionRepo:
             return [{
                 "ticker": ticker_upper,
                 "name" : info.get('longName', info.get('shortName', ticker_upper)),
-                "exchange": info.get('exchange', 'N/A'),
+                # Readable name ("NasdaqGM") like search's exchDisp; fall back to the code ("NGM")
+                "exchange": info.get('fullExchangeName') or info.get('exchange', 'N/A'),
                 "type": quote_type
             }]
 
