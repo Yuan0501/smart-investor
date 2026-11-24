@@ -4,6 +4,10 @@ from ..models import Subscription, Stock
 from uuid import UUID
 import yfinance as yf
 
+# Yahoo quoteType values the app can show and subscribe to: stocks, ETFs and
+# indices (e.g. ^GSPC). Funds, crypto, currencies and futures are excluded.
+SUPPORTED_QUOTE_TYPES = {"EQUITY", "ETF", "INDEX"}
+
 
 def _fetch_price(ticker: str) -> dict:
     """Look up current price and change for one ticker. Network only, no DB access,
@@ -118,7 +122,7 @@ class SubscriptionRepo:
             
             results = []
             for quote in search.quotes:
-                if quote.get('quoteType') == 'EQUITY':
+                if quote.get('quoteType') in SUPPORTED_QUOTE_TYPES:
                     results.append({
                         "ticker": quote.get('symbol', ''),
                         "name": quote.get('longname', '') or quote.get('shortname', ''),
@@ -139,12 +143,16 @@ class SubscriptionRepo:
 
             if not info or info.get('regularMarketPrice') is None:
                 return []
-            
+
+            quote_type = info.get('quoteType')
+            if quote_type not in SUPPORTED_QUOTE_TYPES:
+                return []
+
             return [{
                 "ticker": ticker_upper,
                 "name" : info.get('longName', info.get('shortName', ticker_upper)),
                 "exchange": info.get('exchange', 'N/A'),
-                "type": "EQUITY"
+                "type": quote_type
             }]
 
         except Exception:
