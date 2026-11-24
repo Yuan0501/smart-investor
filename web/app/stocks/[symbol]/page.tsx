@@ -133,9 +133,11 @@ export default function StockDetailsPage() {
     return `$${num.toLocaleString()}`;
   };
 
+  // Input is already a percentage: Yahoo's dividendYield is 0.31 for 0.31%
+  // (it used to be a fraction like 0.0031), so no "* 100" here.
   const formatPercent = (num: number | null) => {
     if (num === null) return "N/A";
-    return `${(num * 100).toFixed(2)}%`;
+    return `${num.toFixed(2)}%`;
   };
 
   if (loading) {
