@@ -40,7 +40,7 @@ class Stock(Base):
 
     ticker = Column(String, primary_key=True)
     name = Column(String, nullable=False)
-    create_at = Column(DateTime, default=_utcnow, nullable=False)
+    created_at = Column(DateTime, default=_utcnow, nullable=False)
 
     subscriptions = relationship("Subscription", back_populates="stock", cascade="all, delete-orphan")
 
