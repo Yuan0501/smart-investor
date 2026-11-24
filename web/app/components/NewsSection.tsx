@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { fetchStockNews } from "../services/stockService";
 import type { NewsArticle } from "../types/stock";
 import Spinner from "./Spinner";
+import { timeAgo } from "../utils/time";
 
 interface NewsSectionProps {
   symbol: string;
@@ -34,27 +35,6 @@ export default function NewsSection({ symbol }: NewsSectionProps) {
 
     loadNews();
   }, [symbol]);
-
-  // ── Relative time helper ──
-  function timeAgo(isoString: string): string {
-    if (!isoString) return "";
-    const now = Date.now();
-    const then = new Date(isoString).getTime();
-    const diffMs = now - then;
-    const diffMin = Math.floor(diffMs / 60_000);
-
-    if (diffMin < 1) return "Just now";
-    if (diffMin < 60) return `${diffMin}m ago`;
-    const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}h ago`;
-    const diffDay = Math.floor(diffHr / 24);
-    if (diffDay === 1) return "Yesterday";
-    if (diffDay < 7) return `${diffDay}d ago`;
-    return new Date(isoString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  }
 
   // ── Strip HTML tags from summary ──
   function stripHtml(html: string): string {

@@ -314,8 +314,8 @@ export default function SubscriptionsPage() {
               className="text-[#a3adb8] m-0 mt-[12px]"
               style={{ fontSize: 11 }}
             >
-              💡 Search by company name (e.g., "Apple") or ticker symbol (e.g.,
-              "AAPL")
+              💡 Search by company name (e.g., &quot;Apple&quot;) or ticker
+              symbol (e.g., &quot;AAPL&quot;)
             </p>
           </div>
 

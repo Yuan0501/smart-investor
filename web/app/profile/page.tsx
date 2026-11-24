@@ -56,10 +56,13 @@ export default function ProfilePage() {
         last_name: lastName,
       });
       setAlert({ type: "success", message: "Profile updated successfully!" });
-    } catch (err: any) {
+    } catch (err) {
       setAlert({
         type: "error",
-        message: err.message || "Failed to update profile",
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : "Failed to update profile",
       });
     } finally {
       setSaving(false);

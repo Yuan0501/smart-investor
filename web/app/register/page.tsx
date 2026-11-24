@@ -57,8 +57,12 @@ export default function RegisterPage() {
 
       // Register successful, redirect to login page with a success message
       router.push("/login?registered=true");
-    } catch (err: any) {
-      setError(err.message || "An error occurred during registration");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "An error occurred during registration"
+      );
     } finally {
       setLoading(false);
     }

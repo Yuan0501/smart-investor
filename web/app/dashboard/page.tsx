@@ -17,6 +17,7 @@ import {
 } from "../services/dashboardService";
 import { removeAuthToken } from "../services/authService";
 import { priceUnit } from "../utils/format";
+import { timeAgo } from "../utils/time";
 
 import type {
   DashboardOverviewResponse,
@@ -416,24 +417,6 @@ function MoverCard({
 // ── News Card ─────────────────────────────────────────────────
 
 function NewsCard({ article }: { article: DashboardNewsArticle }) {
-  // Relative time helper
-  function timeAgo(iso: string): string {
-    if (!iso) return "";
-    const diffMs = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diffMs / 60_000);
-    if (mins < 1) return "Just now";
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    if (days === 1) return "Yesterday";
-    if (days < 7) return `${days}d ago`;
-    return new Date(iso).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  }
-
   return (
     <a
       href={article.link}
