@@ -1,0 +1,13 @@
+# 依赖和构建产物：容器里会重新 npm ci 和 npm run build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# 密钥和本地配置：不能打进镜像
+.env*
+
+# 日志和系统文件
+npm-debug.log*
+**/.DS_Store
