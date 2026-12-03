@@ -1,0 +1,43 @@
+services:
+  # 数据库：直接用官方镜像，不需要自己写 Dockerfile
+  db:
+    image: postgres:18 # 和你 Mac 上的 PostgreSQL 18 同一个大版本
+    environment: # 官方镜像第一次启动时，按这些值建用户和数据库
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # 只是本机开发用的密码
+      POSTGRES_DB: smartinvest_db
+    ports:
+      - "5433:5432" # Mac 的 5433 → 容器的 5432（Mac 的 5432 已经被 Homebrew 的 Postgres 占用）
+    volumes:
+      - pgdata:/var/lib/postgresql # 数据存进名为 pgdata 的 volume
+    healthcheck: # 每 5 秒检查一次数据库能不能连
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartinvest_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # 后端：用根目录的 Dockerfile 构建
+  api:
+    build: .
+    image: stockinvestor-api # 构建出来的镜像名，和上一步保持一致
+    env_file: .env # 把 .env 里的 5 个变量传进容器
+    environment:
+      # 覆盖 .env 里的 DATABASE_URL：容器里要连 db，不能连 localhost
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/smartinvest_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy # 等 db 健康检查通过后再启动 api
+
+  # 前端：用 web/ 里的 Dockerfile 构建
+  web:
+    build: ./web # 构建上下文是 web/ 文件夹
+    image: stockinvestor-web # 和 7b 构建的镜像同名
+    ports:
+      - "3000:3000" # Mac 的 3000 → 容器的 3000
+    depends_on:
+      - api # 先启动 api，再启动 web
+
+volumes:
+  pgdata: # 声明上面用到的 volume

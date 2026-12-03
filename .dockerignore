@@ -1,0 +1,22 @@
+# Python 虚拟环境和缓存：容器里会重新安装依赖
+
+.venv/
+**/__pycache__/
+**/*.pyc
+
+# 前端：后端镜像用不到；前端以后有自己的 Dockerfile 和 .dockerignore
+
+web/
+
+# 密钥：绝不能打进镜像
+
+.env
+.env.*
+!.env.example
+
+# Git、本地笔记、系统垃圾文件
+
+.git/
+docs/
+ARCHITECTURE.md
+**/.DS_Store
