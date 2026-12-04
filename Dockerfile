@@ -20,4 +20,4 @@ COPY api ./api
 EXPOSE 8000
 
 # 7. 启动容器时：先把数据库表结构更新到最新，再启动后端
-CMD ["sh", "-c", "alembic upgrade head && uvicorn api.app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn api.app.main:app --host 0.0.0.0 --port 8000"]
