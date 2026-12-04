@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,Depends, Response, status
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from .database import get_db
 from .routers import register, stocks, login, subscription, ai_chat,dashboard
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +25,17 @@ app.add_middleware(
 @app.get('/')
 def read_root():
     return {"message": "Hello from Backend"}
+
+
+@app.get("/health")
+def health(response: Response, db: Session = Depends(get_db)):
+    """给 Docker 健康检查用：能连上数据库返回 200，否则 503。"""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "error", "database": "unreachable"}
+    return {"status": "ok", "database": "ok"}
 
 app.include_router(register.router)
 app.include_router(login.router)

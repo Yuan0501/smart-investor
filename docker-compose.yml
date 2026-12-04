@@ -15,6 +15,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped # 新增：崩了或 Docker 重启后自动拉起，手动 stop 的除外
 
   # 后端：用根目录的 Dockerfile 构建
   api:
@@ -29,6 +30,20 @@ services:
     depends_on:
       db:
         condition: service_healthy # 等 db 健康检查通过后再启动 api
+    healthcheck: # 新增：每 10 秒请求一次 /health，看 api 和数据库是否都正常
+      # 镜像里没有 curl，用自带的 python 发请求；非 2xx 会抛异常 → 退出码非 0 → 判定失败
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)",
+        ]
+      interval: 10s # 多久检查一次
+      timeout: 5s # 单次检查超过 5 秒算失败
+      retries: 5 # 连续失败 5 次才判定为 unhealthy
+      start_period: 30s # 启动后 30 秒内的失败不计数，给 alembic 迁移留时间
+    restart: unless-stopped # 新增
 
   # 前端：用 web/ 里的 Dockerfile 构建
   web:
@@ -37,7 +52,9 @@ services:
     ports:
       - "3000:3000" # Mac 的 3000 → 容器的 3000
     depends_on:
-      - api # 先启动 api，再启动 web
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgdata: # 声明上面用到的 volume
