@@ -1,37 +1,37 @@
 services:
-  # 数据库：直接用官方镜像，不需要自己写 Dockerfile
+  # Database: the official image, no Dockerfile needed
   db:
-    image: postgres:18 # 和你 Mac 上的 PostgreSQL 18 同一个大版本
-    environment: # 官方镜像第一次启动时，按这些值建用户和数据库
+    image: postgres:18
+    environment: # Used by the official image to create the user and database on first start
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres # 只是本机开发用的密码
+      POSTGRES_PASSWORD: postgres # Local development only
       POSTGRES_DB: smartinvest_db
     ports:
-      - "5433:5432" # Mac 的 5433 → 容器的 5432（Mac 的 5432 已经被 Homebrew 的 Postgres 占用）
+      - "5433:5432" # host 5433 → container 5432 (avoids clashing with a local Postgres on 5432)
     volumes:
-      - pgdata:/var/lib/postgresql # 数据存进名为 pgdata 的 volume
-    healthcheck: # 每 5 秒检查一次数据库能不能连
+      - pgdata:/var/lib/postgresql # Persist data in the pgdata named volume
+    healthcheck: # Check every 5 seconds that the database accepts connections
       test: ["CMD-SHELL", "pg_isready -U postgres -d smartinvest_db"]
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped # 新增：崩了或 Docker 重启后自动拉起，手动 stop 的除外
+    restart: unless-stopped # Restart after a crash or Docker restart, unless stopped manually
 
-  # 后端：用根目录的 Dockerfile 构建
+  # Backend: built from the Dockerfile in the repo root
   api:
     build: .
-    image: stockinvestor-api # 构建出来的镜像名，和上一步保持一致
-    env_file: .env # 把 .env 里的 5 个变量传进容器
+    image: stockinvestor-api
+    env_file: .env # Pass the variables from .env into the container
     environment:
-      # 覆盖 .env 里的 DATABASE_URL：容器里要连 db，不能连 localhost
+      # Override DATABASE_URL from .env: inside the container the database is "db", not localhost
       DATABASE_URL: postgresql://postgres:postgres@db:5432/smartinvest_db
     ports:
       - "8000:8000"
     depends_on:
       db:
-        condition: service_healthy # 等 db 健康检查通过后再启动 api
-    healthcheck: # 新增：每 10 秒请求一次 /health，看 api 和数据库是否都正常
-      # 镜像里没有 curl，用自带的 python 发请求；非 2xx 会抛异常 → 退出码非 0 → 判定失败
+        condition: service_healthy # Start the api only after db passes its healthcheck
+    healthcheck: # Call /health every 10 seconds to check that the api and database are up
+      # The image has no curl, so use the bundled python; a non-2xx response raises → non-zero exit → unhealthy
       test:
         [
           "CMD",
@@ -39,22 +39,22 @@ services:
           "-c",
           "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)",
         ]
-      interval: 10s # 多久检查一次
-      timeout: 5s # 单次检查超过 5 秒算失败
-      retries: 5 # 连续失败 5 次才判定为 unhealthy
-      start_period: 30s # 启动后 30 秒内的失败不计数，给 alembic 迁移留时间
-    restart: unless-stopped # 新增
+      interval: 10s # How often to check
+      timeout: 5s # A single check taking longer than 5 seconds fails
+      retries: 5 # Unhealthy after 5 consecutive failures
+      start_period: 30s # Failures in the first 30 seconds don't count, leaving time for Alembic migrations
+    restart: unless-stopped
 
-  # 前端：用 web/ 里的 Dockerfile 构建
+  # Frontend: built from the Dockerfile in web/
   web:
-    build: ./web # 构建上下文是 web/ 文件夹
-    image: stockinvestor-web # 和 7b 构建的镜像同名
+    build: ./web # Build context is the web/ folder
+    image: stockinvestor-web
     ports:
-      - "3000:3000" # Mac 的 3000 → 容器的 3000
+      - "3000:3000"
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  pgdata: # 声明上面用到的 volume
+  pgdata: # Named volume used by db above

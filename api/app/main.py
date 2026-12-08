@@ -29,7 +29,7 @@ def read_root():
 
 @app.get("/health")
 def health(response: Response, db: Session = Depends(get_db)):
-    """给 Docker 健康检查用：能连上数据库返回 200，否则 503。"""
+    """Used by the Docker healthcheck: 200 if the database is reachable, otherwise 503."""
     try:
         db.execute(text("SELECT 1"))
     except Exception:
