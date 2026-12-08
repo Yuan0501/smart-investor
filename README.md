@@ -173,6 +173,10 @@ With Docker, new migrations are applied automatically the next time the `api` co
 └── .env.example
 ```
 
+## License
+
+[MIT](LICENSE)
+
 ## Disclaimer
 
 SmartInvest is a learning project. Market data comes from Yahoo Finance via yfinance and may be delayed or incomplete, and AI output can be wrong. Nothing in this app is investment advice.
