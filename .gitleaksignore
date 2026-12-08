@@ -1,0 +1,6 @@
+# Findings reviewed and accepted. One fingerprint per line: <commit>:<file>:<rule>:<line>
+
+# Old JWT signing key, hardcoded in api/app/JWTtoken.py in 1090a7f and removed in 44d1eac
+# (now read from SECRET_KEY in .env). The key was rotated in PR #10 and tokens signed
+# with it are rejected (401), so it no longer grants access. History is left unchanged.
+1090a7f8b2629cf6cc43d63f2e5c66f3368b54d1:api/app/JWTtoken.py:generic-api-key:7
