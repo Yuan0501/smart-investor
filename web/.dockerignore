@@ -1,13 +1,13 @@
-# 依赖和构建产物：容器里会重新 npm ci 和 npm run build
+# Dependencies and build output: npm ci and npm run build run again in the image
 node_modules/
 .next/
 out/
 *.tsbuildinfo
 next-env.d.ts
 
-# 密钥和本地配置：不能打进镜像
+# Secrets and local config: must never end up in an image
 .env*
 
-# 日志和系统文件
+# Logs and OS files
 npm-debug.log*
 **/.DS_Store
