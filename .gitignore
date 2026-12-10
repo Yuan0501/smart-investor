@@ -3,3 +3,6 @@
 # Python bytecode cache
 __pycache__/
 *.pyc
+# Test and coverage output
+.coverage
+htmlcov/
