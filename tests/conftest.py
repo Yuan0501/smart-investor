@@ -58,7 +58,7 @@ def test_database():
     _create_test_database()
     command.upgrade(Config(str(REPO_ROOT / "alembic.ini")), "head")
     yield
-    
+
 
 @pytest.fixture(autouse=True)
 def clean_tables():
@@ -89,6 +89,12 @@ def register_and_login(client, email, password="test-password-123"):
 def auth_headers(client):
     """Headers for a logged-in user, alice@example.com."""
     return register_and_login(client, "alice@example.com")
+
+
+@pytest.fixture
+def bob_headers(client):
+    """Headers for a second logged-in user, bob@example.com."""
+    return register_and_login(client, "bob@example.com")
 
 
 @pytest.fixture(autouse=True)
