@@ -20,6 +20,12 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+from fastapi.testclient import TestClient
+
+from api.app import models  # noqa: F401  (registers every table on Base.metadata)
+from api.app.database import Base, engine
+from api.app.main import app
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Tests empty every table, so refuse to run against anything but a test database.
@@ -48,3 +54,34 @@ def test_database():
     _create_test_database()
     command.upgrade(Config(str(REPO_ROOT / "alembic.ini")), "head")
     yield
+    
+
+@pytest.fixture(autouse=True)
+def clean_tables():
+    """Before every test: empty all app tables so each test starts from a blank database."""
+    table_names = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    with engine.begin() as conn:
+        conn.execute(text(f"TRUNCATE {table_names} RESTART IDENTITY CASCADE"))
+    yield
+
+
+@pytest.fixture
+def client():
+    """An HTTP client that calls the app in memory, without starting a server."""
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def register_and_login(client, email, password="test-password-123"):
+    """Register a user through the API, log in, and return the Authorization header."""
+    resp = client.post("/api/auth/register", json={"email": email, "password": password})
+    assert resp.status_code == 201, resp.text
+    resp = client.post("/api/auth/login", data={"username": email, "password": password})
+    assert resp.status_code == 200, resp.text
+    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+
+
+@pytest.fixture
+def auth_headers(client):
+    """Headers for a logged-in user, alice@example.com."""
+    return register_and_login(client, "alice@example.com")
