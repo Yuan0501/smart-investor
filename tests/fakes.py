@@ -25,14 +25,50 @@ FAKE_QUOTES = {
     },
 }
 
+# The three market indices the dashboard shows. Kept out of FAKE_QUOTES so the
+# fake search below does not return them (e.g. "^GSPC" would match the query "p").
+FAKE_INDEX_QUOTES = {
+    "^GSPC": {"quoteType": "INDEX", "regularMarketPrice": 6000.0, "regularMarketPreviousClose": 5950.0},
+    "^IXIC": {"quoteType": "INDEX", "regularMarketPrice": 20000.0, "regularMarketPreviousClose": 20200.0},
+    "^DJI": {"quoteType": "INDEX", "regularMarketPrice": 45000.0, "regularMarketPreviousClose": 45000.0},
+}
+
+
+def _news_item(title, published_at, summary=""):
+    """One news item in the nested shape yfinance returns."""
+    return {
+        "content": {
+            "title": title,
+            "pubDate": published_at,
+            "summary": summary,
+            "provider": {"displayName": "Fake News"},
+            "canonicalUrl": {"url": f"https://news.example.com/{published_at}"},
+        }
+    }
+
+
+# News per ticker. "Chip stocks rally" appears under both AAPL and SPY, so the
+# dashboard has a duplicate to remove.
+FAKE_NEWS = {
+    "AAPL": [
+        _news_item("Apple unveils new iPhone", "2026-12-09T15:00:00Z", "<p>Apple <b>launched</b> a phone.</p>"),
+        _news_item("Chip stocks rally", "2026-12-08T12:00:00Z"),
+    ],
+    "SPY": [
+        _news_item("Chip stocks rally", "2026-12-08T13:00:00Z"),
+        _news_item("S&P 500 hits a record", "2026-12-10T09:00:00Z"),
+    ],
+}
+
 
 class FakeTicker:
-    """Replaces yf.Ticker: same attributes the app reads, filled from FAKE_QUOTES."""
+    """Replaces yf.Ticker: same attributes the app reads, filled from the fake data above."""
 
     def __init__(self, symbol):
         self.ticker = symbol
-        self.info = dict(FAKE_QUOTES.get(symbol.upper(), {}))
-        self.news = []
+        quotes = {**FAKE_QUOTES, **FAKE_INDEX_QUOTES}
+        self.info = dict(quotes.get(symbol.upper(), {}))
+        self.news = list(FAKE_NEWS.get(symbol.upper(), []))
 
 
 class FakeSearch:
