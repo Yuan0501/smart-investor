@@ -149,6 +149,19 @@ alembic upgrade head
 
 With Docker, new migrations are applied automatically the next time the `api` container starts.
 
+## Running tests
+
+Tests run against a separate `smartinvest_test` database in the Compose Postgres (created automatically on the first run). yfinance and OpenAI are replaced with fakes, so no network access or API keys are needed.
+
+```bash
+docker compose up -d db
+pip install -r requirements-dev.txt
+pytest -v
+pytest --cov=api.app --cov-report=term-missing   # with a coverage report
+```
+
+To use another Postgres server, set `TEST_DATABASE_URL`. The database name must end with `_test`, because the tests empty every table.
+
 ## Project structure
 
 ```
@@ -163,6 +176,10 @@ With Docker, new migrations are applied automatically the next time the `api` co
 │   │   ├── models.py          # SQLAlchemy models
 │   │   └── schemas*.py        # Pydantic request/response models
 │   └── migrations/            # Alembic migrations
+├── tests/
+│   ├── conftest.py            # Test database, client and login fixtures
+│   ├── fakes.py               # Fake yfinance and OpenAI client
+│   └── test_*.py              # Auth, JWT and watchlist tests
 ├── web/
 │   ├── app/                   # Next.js pages, components, API services, types
 │   └── Dockerfile             # Multi-stage build, runs as a non-root user
@@ -170,6 +187,8 @@ With Docker, new migrations are applied automatically the next time the `api` co
 ├── docker-compose.yml         # db + api + web
 ├── alembic.ini
 ├── requirements.txt
+├── requirements-dev.txt       # Test dependencies
+├── pytest.ini
 └── .env.example
 ```
 
