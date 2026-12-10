@@ -25,6 +25,10 @@ from fastapi.testclient import TestClient
 from api.app import models  # noqa: F401  (registers every table on Base.metadata)
 from api.app.database import Base, engine
 from api.app.main import app
+from api.app.repositories import subscription_repo
+from api.app.routers import ai_chat, dashboard, stocks
+from api.app.services import dashboard_service
+from tests.fakes import FakeOpenAI, fake_yf
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -85,3 +89,19 @@ def register_and_login(client, email, password="test-password-123"):
 def auth_headers(client):
     """Headers for a logged-in user, alice@example.com."""
     return register_and_login(client, "alice@example.com")
+
+
+@pytest.fixture(autouse=True)
+def fake_yfinance(monkeypatch):
+    """Every test: the app's yfinance calls go to fake_yf instead of Yahoo."""
+    for module in (subscription_repo, stocks, dashboard_service):
+        monkeypatch.setattr(module, "yf", fake_yf)
+
+
+@pytest.fixture(autouse=True)
+def fake_openai(monkeypatch):
+    """Every test: both AI services talk to a fake client instead of OpenAI."""
+    fake = FakeOpenAI()
+    monkeypatch.setattr(ai_chat.ai_service, "client", fake)
+    monkeypatch.setattr(dashboard.ai_service, "client", fake)
+    return fake
