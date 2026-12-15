@@ -164,7 +164,7 @@ pytest --cov=api.app --cov-report=term-missing   # with a coverage report
 
 To use another Postgres server, set `TEST_DATABASE_URL`. The database name must end with `_test`, because the tests empty every table.
 
-GitHub Actions runs the same tests with coverage on every pull request and every push to `main`, against a Postgres 18 service container, and also checks that both Docker images build. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+GitHub Actions runs the same tests with coverage on every pull request and every push to `main`, against a Postgres 18 service container, and also checks that both Docker images build. The test job fails if coverage of `api.app` drops below 80%. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Project structure
 
@@ -184,7 +184,7 @@ GitHub Actions runs the same tests with coverage on every pull request and every
 ├── tests/
 │   ├── conftest.py            # Test database, client and login fixtures
 │   ├── fakes.py               # Fake yfinance and OpenAI client
-│   └── test_*.py              # Auth, JWT and watchlist tests
+│   └── test_*.py              # One file per area: auth, JWT, user, watchlist, stocks, search, dashboard, AI chat, health
 ├── web/
 │   ├── app/                   # Next.js pages, components, API services, types
 │   └── Dockerfile             # Multi-stage build, runs as a non-root user
