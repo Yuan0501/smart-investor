@@ -19,7 +19,7 @@ def create_user(user: UserCreate,db: Session = Depends(get_db)):
     repo = UserRepo(db)
 
     if repo.exists(user.email):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+        raise HTTPException(status_code=status.HTTP_409_BAD_REQUEST,
                             detail=f"User with email {user.email} already exists")
     try:
         new_user = repo.createUser(email = user.email, password = user.password, first_name = user.first_name, last_name = user.last_name)
