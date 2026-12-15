@@ -53,6 +53,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
+      # Fails the job if coverage of api.app drops below 80%
       - name: Run tests with coverage
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smartinvest_test
@@ -60,7 +61,8 @@ jobs:
           pytest \
             --cov=api.app \
             --cov-report=term-missing \
-            --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+            --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY" \
+            --cov-fail-under=80
 
   # Job 2: make sure both Docker images still build (nothing is pushed)
   build:
