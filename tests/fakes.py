@@ -1,6 +1,8 @@
 """Stand-ins for yfinance and the OpenAI client, so tests never touch the network."""
 from types import SimpleNamespace
 
+import pandas as pd
+
 # Every ticker the fake Yahoo knows about. Anything else looks like an unknown ticker.
 FAKE_QUOTES = {
     "AAPL": {
@@ -61,6 +63,26 @@ FAKE_NEWS = {
 }
 
 
+HISTORY_COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
+
+
+def _history(rows):
+    """Price history in the shape yfinance returns: a DataFrame indexed by New York time."""
+    index = pd.DatetimeIndex([row[0] for row in rows], tz="America/New_York")
+    return pd.DataFrame([row[1:] for row in rows], index=index, columns=HISTORY_COLUMNS)
+
+
+# Price history per ticker. Any other ticker gets an empty DataFrame, as yfinance
+# does for an unknown symbol.
+FAKE_HISTORY = {
+    "AAPL": _history([
+        ("2026-12-08 09:30", 195.0, 198.5, 194.2, 197.456, 1_000_000),
+        ("2026-12-09 09:30", 197.5, 201.0, 196.8, 200.0, 1_200_000),
+        ("2026-12-10 09:30", 200.1, 202.3, 199.0, 201.25, 900_000),
+    ]),
+}
+
+
 class FakeTicker:
     """Replaces yf.Ticker: same attributes the app reads, filled from the fake data above."""
 
@@ -69,6 +91,10 @@ class FakeTicker:
         quotes = {**FAKE_QUOTES, **FAKE_INDEX_QUOTES}
         self.info = dict(quotes.get(symbol.upper(), {}))
         self.news = list(FAKE_NEWS.get(symbol.upper(), []))
+
+    def history(self, period=None, interval=None):
+        empty = pd.DataFrame(columns=HISTORY_COLUMNS)
+        return FAKE_HISTORY.get(self.ticker.upper(), empty).copy()
 
 
 class FakeSearch:
