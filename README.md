@@ -1,5 +1,7 @@
 # SmartInvest
 
+[![CI](https://github.com/Yuan0501/smart-investor/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuan0501/smart-investor/actions/workflows/ci.yml)
+
 A full-stack stock watchlist app: follow US stocks, see live prices, charts and news, and ask an AI assistant about them.
 
 ![Dashboard](assets/screenshots/dashboard.png)
@@ -162,10 +164,13 @@ pytest --cov=api.app --cov-report=term-missing   # with a coverage report
 
 To use another Postgres server, set `TEST_DATABASE_URL`. The database name must end with `_test`, because the tests empty every table.
 
+GitHub Actions runs the same tests with coverage on every pull request and every push to `main`, against a Postgres 18 service container, and also checks that both Docker images build. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
 ## Project structure
 
 ```
 .
+├── .github/workflows/ci.yml   # CI: tests with coverage, Docker image builds
 ├── api/
 │   ├── app/
 │   │   ├── main.py            # FastAPI app, CORS, /health, router registration

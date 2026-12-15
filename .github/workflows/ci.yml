@@ -64,6 +64,7 @@ jobs:
 
   # Job 2: make sure both Docker images still build (nothing is pushed)
   build:
+    name: build (${{ matrix.image }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
