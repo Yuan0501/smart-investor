@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int
     openai_api_key: str
 
+    mock_external_apis: bool = False
     model_config = SettingsConfigDict(env_file=".env")
 
 settings = Settings()

@@ -1,6 +1,6 @@
 import logging
 from fastapi import APIRouter, HTTPException, Depends
-import yfinance as yf
+from ..external import yf
 from ..schemas import StockDetails, StockHistoryResponse,NewsArticle, StockNewsResponse
 from ..models import User
 from ..import oauth2

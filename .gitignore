@@ -6,3 +6,5 @@ __pycache__/
 # Test and coverage output
 .coverage
 htmlcov/
+# Load test output (machine-specific; the summary goes in loadtest/README.md)
+loadtest/results/
