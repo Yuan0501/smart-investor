@@ -3,7 +3,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Iterable, List, Optional
 
-import yfinance as yf
+from ..external import yf
 
 logger = logging.getLogger(__name__)
 

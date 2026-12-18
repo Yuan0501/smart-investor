@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy.orm import Session
 from ..models import Subscription, Stock
 from uuid import UUID
-import yfinance as yf
+from ..external import yf
 
 # Yahoo quoteType values the app can show and subscribe to: stocks, ETFs and
 # indices (e.g. ^GSPC). Funds, crypto, currencies and futures are excluded.

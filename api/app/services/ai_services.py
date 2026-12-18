@@ -1,4 +1,4 @@
-from openai import OpenAI
+from ..external import OpenAI
 from ..core.config import settings
 
 class AIStockAnalysisService:

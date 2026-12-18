@@ -25,6 +25,8 @@ services:
     environment:
       # Override DATABASE_URL from .env: inside the container the database is "db", not localhost
       DATABASE_URL: postgresql://postgres:postgres@db:5432/smartinvest_db
+      # Load testing only: `MOCK_EXTERNAL_APIS=true docker compose up` swaps in the fakes
+      MOCK_EXTERNAL_APIS: ${MOCK_EXTERNAL_APIS:-false}
     ports:
       - "8000:8000"
     depends_on:
