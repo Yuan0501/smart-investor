@@ -1,4 +1,5 @@
 """Stock detail page: quote details, price history and news for one ticker."""
+import inspect
 from types import SimpleNamespace
 
 import pytest
@@ -207,6 +208,11 @@ def test_history_yahoo_failure_returns_500(client, auth_headers, monkeypatch):
     assert resp.status_code == 500
     assert resp.json()["detail"].startswith("Error fetching stock history")
 
+
+def test_history_does_not_block_the_event_loop():
+    # yfinance is synchronous. FastAPI runs a plain def endpoint in a worker
+    # thread; an async def one would freeze every other request while it waits.
+    assert not inspect.iscoroutinefunction(stocks.get_stock_history)
 
 # ---------- news ----------
 
