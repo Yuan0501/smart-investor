@@ -35,8 +35,8 @@ class SubscriptionRepo:
 
     def get_user_subscriptions(self, user_id: UUID):
         subscriptions = self.db.query(Subscription).filter(Subscription.user_id == user_id).all()
-         # Read everything we need from the DB here, in the request thread:
-         # the Session must not be touched from worker threads.
+        # Read everything we need from the DB here, in the request thread:
+        # the Session must not be touched from worker threads.
         rows = [{"ticker": sub.ticker, "name": sub.stock.name, "subscribed_at": sub.created_at} for sub in subscriptions]
         self.db.close()
         
