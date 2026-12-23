@@ -35,15 +35,13 @@ class SubscriptionRepo:
 
     def get_user_subscriptions(self, user_id: UUID):
         subscriptions = self.db.query(Subscription).filter(Subscription.user_id == user_id).all()
-        if not subscriptions:
-            return []
-
         # Read everything we need from the DB here, in the request thread:
         # the Session must not be touched from worker threads.
-        rows = [
-            {"ticker": sub.ticker, "name": sub.stock.name, "subscribed_at": sub.created_at}
-            for sub in subscriptions
-        ]
+        rows = [{"ticker": sub.ticker, "name": sub.stock.name, "subscribed_at": sub.created_at} for sub in subscriptions]
+        self.db.close()
+        
+        if not subscriptions:
+            return []
 
         # Fetch prices for all tickers at the same time instead of one by one.
         with ThreadPoolExecutor(max_workers=min(8, len(rows))) as pool:
@@ -76,6 +74,7 @@ class SubscriptionRepo:
         stock = self.db.query(Stock).filter(Stock.ticker == ticker_upper).first()
         # create new stock entry if not exists
         if not stock:
+            self.db.close()
             try:
                 stock_data = yf.Ticker(ticker_upper)
                 info = stock_data.info

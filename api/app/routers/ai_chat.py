@@ -37,6 +37,8 @@ def send_message(request:ChatMessageRequest, user: User=Depends(oauth2.get_curre
     all_messages = chat_repo.get_messages(session.id)
 
     message_history = [{"role": msg.role, "content": msg.content} for msg in all_messages[:-1]]
+    session_id = session.id
+    db.close()  # don't hold a connection while waiting for OpenAI
 
     try:
         if request.ticker:
@@ -50,12 +52,12 @@ def send_message(request:ChatMessageRequest, user: User=Depends(oauth2.get_curre
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
     
     # Save AI reply
-    chat_repo.add_message(session.id,"assistant", reply)
+    chat_repo.add_message(session_id,"assistant", reply)
      
     # Return full conversation
-    updated_messages = chat_repo.get_messages(session.id)
+    updated_messages = chat_repo.get_messages(session_id)
 
-    return ChatResponse(session_id=session.id, reply=reply,messages=updated_messages)
+    return ChatResponse(session_id=session_id, reply=reply,messages=updated_messages)
 
 
 @router.get("/sessions", response_model=list[ChatSessionOut])

@@ -20,6 +20,7 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db:Session =
     email = JWTtoken.verify_token(token, credentials_exception)
     user_repo = UserRepo(db)
     user = user_repo.get_user_by_email(email)
+    db.close()
 
     if user is None:
         raise credentials_exception
