@@ -60,4 +60,19 @@ At 100 users, 35 of 60 logins failed and those simulated users stopped, so fewer
 - **`GET /api/stocks/{symbol}/history` blocks the event loop.** It is `async def` but calls yfinance synchronously, so while it waits, the server can serve no other request.
 - **Database connections run out at 100 users.** Each request holds a connection for its whole duration, including the wait for yfinance or OpenAI. With SQLAlchemy's default pool (5 + 10), requests wait 30 s for a connection and fail with `QueuePool limit ... reached`.
 
-The two bugs are to be fixed separately and measured again with the same load levels.
+Both bugs are now fixed; the next section has the new numbers.
+
+## After fixing the two bottlenecks (no cache)
+
+Commit `2a8aeab`, same machine, settings and load levels as the baseline.
+
+| Users | RPS | p50 | p95 | Errors |
+| --- | --- | --- | --- | --- |
+| 25 | 13.7 → 18.1 | 960 → 320 ms | 2,500 → 1,800 ms | 0% → 0% |
+| 50 | 13.5 → 36.7 | 2,800 → 320 ms | 5,300 → 1,800 ms | 0% → 0% |
+| 100 | 3.9 → 63.8 | 9,400 → 610 ms | 59,000 → 2,100 ms | 12.4% → 0% |
+
+- **`history` is now a plain `def` endpoint**, so FastAPI runs it in a worker thread and the event loop stays free.
+- **Requests return their database connection before calling yfinance or OpenAI**, so the pool no longer runs out.
+- **At 25 and 50 users there is almost no queueing.** The p95 is `ai-brief`, which waits 1.8 s for the mocks.
+- **At 100 users some queueing is back**: `details` has a median of 500 ms instead of 310 ms. About 52 requests are in progress on average, more than the 40 worker threads FastAPI uses by default, which is the likely cause.
