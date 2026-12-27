@@ -17,6 +17,20 @@ services:
       retries: 10
     restart: unless-stopped # Restart after a crash or Docker restart, unless stopped manually
 
+  # Cache for market data; losing it is fine, the api just fetches again
+  redis:
+    image: redis:8
+    # No persistence; at 128 MB, evict the least recently used keys
+    command: redis-server --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379" # Only reachable from this machine: Redis has no password here
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
   # Backend: built from the Dockerfile in the repo root
   api:
     build: .
@@ -27,11 +41,14 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/smartinvest_db
       # Load testing only: `MOCK_EXTERNAL_APIS=true docker compose up` swaps in the fakes
       MOCK_EXTERNAL_APIS: ${MOCK_EXTERNAL_APIS:-false}
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy # Start the api only after db passes its healthcheck
+      redis:
+        condition: service_started
     healthcheck: # Call /health every 10 seconds to check that the api and database are up
       # The image has no curl, so use the bundled python; a non-2xx response raises → non-zero exit → unhealthy
       test:
