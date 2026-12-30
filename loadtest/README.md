@@ -10,10 +10,12 @@ Started with `MOCK_EXTERNAL_APIS=true`, the API replaces yfinance and OpenAI wit
 
 ## Run it
 
-1. Start the API in mock mode:
+1. Start the API in mock mode and empty the cache, so no real prices are left in it:
 
    ```bash
-   MOCK_EXTERNAL_APIS=true docker compose up -d --build --force-recreate api
+   MOCK_EXTERNAL_APIS=true docker compose up -d --build --force-recreate --wait api
+   docker compose exec redis redis-cli flushall
+   docker compose exec redis redis-cli config resetstat   # reset the hit counters
    ```
 
 2. Create the test accounts (once; safe to run again). This makes `loadtest001@example.com` to `loadtest100@example.com`, each subscribed to 4 of 8 tickers:
@@ -22,7 +24,7 @@ Started with `MOCK_EXTERNAL_APIS=true`, the API replaces yfinance and OpenAI wit
    python loadtest/seed.py
    ```
 
-3. Run one load level. Restart the API (step 1) before each level so every run starts from the same state:
+3. Run one load level. Repeat step 1 before each level so every run starts from the same state:
 
    ```bash
    locust -f loadtest/locustfile.py --headless -u 50 -r 5 -t 3m --reset-stats \
@@ -31,6 +33,14 @@ Started with `MOCK_EXTERNAL_APIS=true`, the API replaces yfinance and OpenAI wit
    ```
 
    `--reset-stats` drops the ramp-up and the logins from the results. CSV and HTML reports go to `loadtest/results/`, which is git-ignored.
+
+4. Read the cache hit rate, `hits / (hits + misses)`:
+
+   ```bash
+   docker compose exec redis redis-cli info stats | grep keyspace_
+   ```
+
+When you are done, start the API without `MOCK_EXTERNAL_APIS` and run `flushall` again, or the app shows mock prices until they expire.
 
 ## Scenario
 
@@ -76,3 +86,18 @@ Commit `2a8aeab`, same machine, settings and load levels as the baseline.
 - **Requests return their database connection before calling yfinance or OpenAI**, so the pool no longer runs out.
 - **At 25 and 50 users there is almost no queueing.** The p95 is `ai-brief`, which waits 1.8 s for the mocks.
 - **At 100 users some queueing is back**: `details` has a median of 500 ms instead of 310 ms. About 52 requests are in progress on average, more than the 40 worker threads FastAPI uses by default, which is the likely cause.
+
+## With the Redis cache
+
+Commit `3b49825`, same machine, settings and load levels. Quotes, charts and news are cached; `ai-brief` and search are not. Each level started with an empty cache.
+
+| Users | RPS | p50 | p95 | Errors | Cache hit rate |
+| --- | --- | --- | --- | --- | --- |
+| 25 | 18.1 → 25.8 | 320 → 9 ms | 1,800 → 1,500 ms | 0% → 0% | 99.4% |
+| 50 | 36.7 → 51.7 | 320 → 8 ms | 1,800 → 1,500 ms | 0% → 0% | 99.6% |
+| 100 | 63.8 → 104.2 | 610 → 8 ms | 2,100 → 1,500 ms | 0% → 0% | 99.7% |
+
+- **Cached endpoints have a p95 of 10–36 ms at 100 users**, down from 700–1,300 ms.
+- **The overall p95 is now `ai-brief`**, which waits 1.5 s for the mocked OpenAI call.
+- **The hit rate is higher than real use would give**, because the test only has 8 tickers.
+- **104 RPS is not the server's limit**: simulated users pause 1–3 s between pages.
