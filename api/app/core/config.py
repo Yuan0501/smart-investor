@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     algorithm: str
     access_token_expire_minutes: int
     openai_api_key: str
-
+    redis_url: str = "redis://localhost:6379/0"
     mock_external_apis: bool = False
     model_config = SettingsConfigDict(env_file=".env")
 

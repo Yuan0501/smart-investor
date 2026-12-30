@@ -25,6 +25,7 @@ A full-stack stock watchlist app: follow US stocks, see live prices, charts and 
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Recharts |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic Settings, Uvicorn |
 | Database | PostgreSQL 18, schema migrations with Alembic |
+| Cache | Redis 8 (quotes, charts and news) |
 | Auth | OAuth2 password flow, JWT (PyJWT), Argon2 password hashing (pwdlib) |
 | Market data | yfinance (quotes, price history, news, search) |
 | AI | OpenAI Responses API with web search |
@@ -40,6 +41,7 @@ flowchart LR
         web["web<br/>Next.js standalone<br/>:3000"]
         api["api<br/>FastAPI + Uvicorn<br/>:8000"]
         db[("db<br/>PostgreSQL 18<br/>volume: pgdata")]
+        redis[("redis<br/>Redis 8<br/>cache")]
     end
 
     yf["yfinance<br/>(Yahoo Finance)"]
@@ -48,12 +50,14 @@ flowchart LR
     browser -- "pages" --> web
     browser -- "REST + JWT<br/>/api/*" --> api
     api -- "SQLAlchemy" --> db
+    api -- "market data cache" --> redis
     api --> yf
     api --> openai
 ```
 
 - The frontend runs entirely in the browser (client components). It calls the API directly at `http://localhost:8000/api` and keeps the JWT in `localStorage`.
-- The backend is split into `routers/` (HTTP endpoints), `repositories/` (database access) and `services/` (yfinance and OpenAI calls).
+- The backend is split into `routers/` (HTTP endpoints), `repositories/` (database access) and `services/` (dashboard and AI logic). `market_data.py` fetches quotes, price history and news from yfinance through the cache.
+- Quotes and the 1-day chart are cached in Redis for 60 seconds, longer charts and news for 10 minutes. If Redis is down, the API calls yfinance directly. See the [load test results](loadtest/README.md#with-the-redis-cache).
 - On start, the `api` container runs `alembic upgrade head` and then Uvicorn. Compose starts `api` only after `db` is healthy, and `web` only after `api` is healthy (`GET /health` checks the database connection).
 
 ## Quick start (Docker)
@@ -77,7 +81,7 @@ Leave `DATABASE_URL` as it is: Compose overrides it so the API reaches the `db` 
 docker compose up --build
 ```
 
-When all three containers are up:
+When all four containers are up:
 
 | What | URL |
 | --- | --- |
@@ -99,6 +103,7 @@ All backend settings are read from `.env` (see [`.env.example`](.env.example)).
 | Variable | Description |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string. Overridden by Compose to `postgresql://postgres:postgres@db:5432/smartinvest_db`. |
+| `REDIS_URL` | Redis used as the market data cache, default `redis://localhost:6379/0`. Overridden by Compose to `redis://redis:6379/0`. |
 | `SECRET_KEY` | Secret used to sign JWTs. |
 | `ALGORITHM` | JWT signing algorithm, default `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime in minutes, default `30`. |
@@ -121,7 +126,7 @@ FastAPI generates interactive docs at **http://localhost:8000/docs**. Click **Au
 
 ## Running without Docker
 
-Requirements: Python 3.12, Node.js 22 and a local PostgreSQL.
+Requirements: Python 3.12, Node.js 22 and a local PostgreSQL. Redis is optional: without it, market data is not cached.
 
 ```bash
 # Backend (from the repo root)
@@ -153,18 +158,18 @@ With Docker, new migrations are applied automatically the next time the `api` co
 
 ## Running tests
 
-Tests run against a separate `smartinvest_test` database in the Compose Postgres (created automatically on the first run). yfinance and OpenAI are replaced with fakes, so no network access or API keys are needed.
+Tests run against a separate `smartinvest_test` database in the Compose Postgres (created automatically on the first run) and database 1 of the Compose Redis. yfinance and OpenAI are replaced with fakes, so no network access or API keys are needed.
 
 ```bash
-docker compose up -d db
+docker compose up -d db redis
 pip install -r requirements-dev.txt
 pytest -v
 pytest --cov=api.app --cov-report=term-missing   # with a coverage report
 ```
 
-To use another Postgres server, set `TEST_DATABASE_URL`. The database name must end with `_test`, because the tests empty every table.
+To use another Postgres server, set `TEST_DATABASE_URL`. The database name must end with `_test`, because the tests empty every table. To use another Redis, set `TEST_REDIS_URL`; the tests empty that Redis database too.
 
-GitHub Actions runs the same tests with coverage on every pull request and every push to `main`, against a Postgres 18 service container, and also checks that both Docker images build. The test job fails if coverage of `api.app` drops below 80%. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+GitHub Actions runs the same tests with coverage on every pull request and every push to `main`, against Postgres 18 and Redis 8 service containers, and also checks that both Docker images build. The test job fails if coverage of `api.app` drops below 80%. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Project structure
 
@@ -175,21 +180,23 @@ GitHub Actions runs the same tests with coverage on every pull request and every
 │   ├── app/
 │   │   ├── main.py            # FastAPI app, CORS, /health, router registration
 │   │   ├── core/config.py     # Settings loaded from .env
+│   │   ├── cache.py           # Redis cache helper
+│   │   ├── market_data.py     # Cached yfinance quotes, history and news
 │   │   ├── routers/           # HTTP endpoints
 │   │   ├── repositories/      # Database access
-│   │   ├── services/          # yfinance and OpenAI calls
+│   │   ├── services/          # Dashboard and AI logic
 │   │   ├── models.py          # SQLAlchemy models
 │   │   └── schemas*.py        # Pydantic request/response models
 │   └── migrations/            # Alembic migrations
 ├── tests/
 │   ├── conftest.py            # Test database, client and login fixtures
 │   ├── fakes.py               # Fake yfinance and OpenAI client
-│   └── test_*.py              # One file per area: auth, JWT, user, watchlist, stocks, search, dashboard, AI chat, health
+│   └── test_*.py              # One file per area: auth, JWT, user, watchlist, stocks, search, dashboard, AI chat, cache, health
 ├── web/
 │   ├── app/                   # Next.js pages, components, API services, types
 │   └── Dockerfile             # Multi-stage build, runs as a non-root user
 ├── Dockerfile                 # Backend image, runs as a non-root user
-├── docker-compose.yml         # db + api + web
+├── docker-compose.yml         # db + redis + api + web
 ├── alembic.ini
 ├── requirements.txt
 ├── requirements-dev.txt       # Test dependencies

@@ -6,6 +6,7 @@ import pytest
 
 from api.app.routers import stocks
 from tests.fakes import FakeSearch, FakeTicker
+from api.app import market_data
 
 
 def details(client, headers, symbol):
@@ -39,8 +40,8 @@ class BrokenTicker:
 
 
 def use_ticker(monkeypatch, ticker_class):
-    """Make the stocks router build its tickers from ticker_class for this test."""
-    monkeypatch.setattr(stocks, "yf", SimpleNamespace(Ticker=ticker_class, Search=FakeSearch))
+    """Make the market_data router build its tickers from ticker_class for this test."""
+    monkeypatch.setattr(market_data, "yf", SimpleNamespace(Ticker=ticker_class, Search=FakeSearch))
 
 
 def use_news(monkeypatch, items):
