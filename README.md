@@ -25,7 +25,7 @@ A full-stack stock watchlist app: follow US stocks, see live prices, charts and 
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Recharts |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic Settings, Uvicorn |
 | Database | PostgreSQL 18, schema migrations with Alembic |
-| Cache | Redis 8 (quotes, charts and news) |
+| Cache | Redis 8 (quotes, charts and news; AI rate limit counters) |
 | Auth | OAuth2 password flow, JWT (PyJWT), Argon2 password hashing (pwdlib) |
 | Market data | yfinance (quotes, price history, news, search) |
 | AI | OpenAI Responses API with web search |
@@ -50,7 +50,7 @@ flowchart LR
     browser -- "pages" --> web
     browser -- "REST + JWT<br/>/api/*" --> api
     api -- "SQLAlchemy" --> db
-    api -- "market data cache" --> redis
+    api -- "market data cache<br/>AI rate limits" --> redis
     api --> yf
     api --> openai
 ```
@@ -58,6 +58,7 @@ flowchart LR
 - The frontend runs entirely in the browser (client components). It calls the API directly at `http://localhost:8000/api` and keeps the JWT in `localStorage`.
 - The backend is split into `routers/` (HTTP endpoints), `repositories/` (database access) and `services/` (dashboard and AI logic). `market_data.py` fetches quotes, price history and news from yfinance through the cache.
 - Quotes and the 1-day chart are cached in Redis for 60 seconds, longer charts and news for 10 minutes. If Redis is down, the API calls yfinance directly. See the [load test results](loadtest/README.md#with-the-redis-cache).
+- The AI chat and the AI brief are each limited to 10 requests per minute and 50 per 24 hours for every user, counted in Redis. Over the limit, the API returns `429` with a `Retry-After` header. If Redis is down, requests are allowed.
 - On start, the `api` container runs `alembic upgrade head` and then Uvicorn. Compose starts `api` only after `db` is healthy, and `web` only after `api` is healthy (`GET /health` checks the database connection).
 
 ## Quick start (Docker)
@@ -103,11 +104,12 @@ All backend settings are read from `.env` (see [`.env.example`](.env.example)).
 | Variable | Description |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string. Overridden by Compose to `postgresql://postgres:postgres@db:5432/smartinvest_db`. |
-| `REDIS_URL` | Redis used as the market data cache, default `redis://localhost:6379/0`. Overridden by Compose to `redis://redis:6379/0`. |
+| `REDIS_URL` | Redis used for the market data cache and the AI rate limits, default `redis://localhost:6379/0`. Overridden by Compose to `redis://redis:6379/0`. |
 | `SECRET_KEY` | Secret used to sign JWTs. |
 | `ALGORITHM` | JWT signing algorithm, default `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime in minutes, default `30`. |
 | `OPENAI_API_KEY` | Used by the AI brief, trend analysis and chat. |
+| `AI_LIMIT_PER_MINUTE`, `AI_LIMIT_PER_DAY` | AI requests allowed per user, default `10` and `50`. The chat and the AI brief are counted separately. |
 
 The frontend reads `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000/api`).
 
@@ -126,7 +128,7 @@ FastAPI generates interactive docs at **http://localhost:8000/docs**. Click **Au
 
 ## Running without Docker
 
-Requirements: Python 3.12, Node.js 22 and a local PostgreSQL. Redis is optional: without it, market data is not cached.
+Requirements: Python 3.12, Node.js 22 and a local PostgreSQL. Redis is optional: without it, market data is not cached and AI requests are not limited.
 
 ```bash
 # Backend (from the repo root)
@@ -181,6 +183,7 @@ GitHub Actions runs the same tests with coverage on every pull request and every
 │   │   ├── main.py            # FastAPI app, CORS, /health, router registration
 │   │   ├── core/config.py     # Settings loaded from .env
 │   │   ├── cache.py           # Redis cache helper
+│   │   ├── rate_limit.py      # Per-user limits on the AI endpoints
 │   │   ├── market_data.py     # Cached yfinance quotes, history and news
 │   │   ├── routers/           # HTTP endpoints
 │   │   ├── repositories/      # Database access
@@ -191,7 +194,7 @@ GitHub Actions runs the same tests with coverage on every pull request and every
 ├── tests/
 │   ├── conftest.py            # Test database, client and login fixtures
 │   ├── fakes.py               # Fake yfinance and OpenAI client
-│   └── test_*.py              # One file per area: auth, JWT, user, watchlist, stocks, search, dashboard, AI chat, cache, health
+│   └── test_*.py              # One file per area: auth, JWT, user, watchlist, stocks, search, dashboard, AI chat, cache, rate limit, health
 ├── web/
 │   ├── app/                   # Next.js pages, components, API services, types
 │   └── Dockerfile             # Multi-stage build, runs as a non-root user
