@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import User
 from .. import oauth2
+from ..rate_limit import limit_ai
 from ..services.dashboard_service import DashboardService
 from ..services.ai_services import AIStockAnalysisService
 from ..schemas_dashboard import (DashboardOverviewResponse, DashboardNewsResponse, DashboardAiBriefResponse)
@@ -49,7 +50,7 @@ def get_dashboard_news(limit:int = 10, user:User=Depends(oauth2.get_current_user
     return DashboardNewsResponse(articles=articles, total=len(articles))
 
 
-@router.get("/ai-brief", response_model=DashboardAiBriefResponse)
+@router.get("/ai-brief", response_model=DashboardAiBriefResponse, dependencies=[Depends(limit_ai("brief"))])
 def get_dashboard_ai_brief(user: User = Depends(oauth2.get_current_user), db:Session = Depends(get_db)):
     sub_repo = SubscriptionRepo(db)
     subscriptions = sub_repo.get_user_subscriptions(user.id)

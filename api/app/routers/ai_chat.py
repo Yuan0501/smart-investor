@@ -6,6 +6,7 @@ from ..models import User
 from ..services.ai_services import AIStockAnalysisService
 from ..schemas import ChatResponse, ChatMessageRequest, ChatSessionOut
 from .. import oauth2
+from ..rate_limit import limit_ai
 from ..repositories.ai_chat_repo import ChatRepo
 from ..repositories.subscription_repo import SubscriptionRepo
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/api/ai-chat", tags=["AI-Chat"])
 
 ai_service = AIStockAnalysisService()
 
-@router.post("/send", response_model=ChatResponse)
+@router.post("/send", response_model=ChatResponse, dependencies=[Depends(limit_ai("chat"))])
 def send_message(request:ChatMessageRequest, user: User=Depends(oauth2.get_current_user), db:Session = Depends(get_db)):
     chat_repo = ChatRepo(db)
     sub_repo = SubscriptionRepo(db)
