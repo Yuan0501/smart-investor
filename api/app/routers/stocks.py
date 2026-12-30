@@ -1,6 +1,6 @@
 import logging
 from fastapi import APIRouter, HTTPException, Depends
-from ..external import yf
+from ..market_data import get_history, get_info, get_news
 from ..schemas import StockDetails, StockHistoryResponse,NewsArticle, StockNewsResponse
 from ..models import User
 from ..import oauth2
@@ -17,8 +17,7 @@ router = APIRouter(
 @router.get("/{symbol}/details", response_model=StockDetails)
 def get_stock_details(symbol: str, user: User=Depends(oauth2.get_current_user)):
     try:
-        stock = yf.Ticker(symbol)
-        info = stock.info
+        info = get_info(symbol)
 
         current_price = info.get("currentPrice") or info.get("regularMarketPrice")
         previous_close = info.get("previousClose")
@@ -67,63 +66,15 @@ def get_stock_history(
     current_user:User=Depends(oauth2.get_current_user)
     ):
     try:
-        stock = yf.Ticker(symbol)
-        period_map = {
-            '1d':'1d',
-            '1w':'5d',
-            '1m':'1mo',
-            '3m':'3mo',
-            '6m':'6mo',
-            'ytd':'ytd',
-            '1y':'1y',
-            '2y':'2y',
-            '5y':'5y',
-            '10y':'10y',
-            'max':'max'
-
-        }
-
-        interval_map = {
-            '1d':'2m',
-            '1w':'15m',
-            '1m':'1h',
-            '3m':'1d',
-            '6m':'1d',
-            'ytd':'1d',
-            '1y':'1d',
-            '2y':'1wk',
-            '5y':'1wk',
-            '10y':'1mo',
-            'max':'1mo'
-        }
-
-        yf_period = period_map[period]
-        yf_interval = interval_map[period]
-        hist = stock.history(period=yf_period, interval=yf_interval)
-
-        if hist.empty:
+        history = get_history(symbol, period)
+        if history is None:
             raise HTTPException(status_code=404, detail=f"No historical data found for {symbol}")
-        
-        data_points = []
-        for index, row in hist.iterrows():
-            data_points.append({
-                "timestamp": index.isoformat(),
-                "price": round(float(row['Close']), 2),
-                "open": round(float(row['Open']), 2),
-                "high": round(float(row['High']), 2),
-                "low": round(float(row['Low']), 2),
-                "volume": int(row['Volume'])
-            })
-        if period == '1d':
-            base_price = round(float(hist.iloc[0]['Open']), 2)
-        else:
-            base_price = round(float(hist.iloc[0]['Close']), 2)
-        
+
         return StockHistoryResponse(
-            symbol = symbol.upper(),
+            symbol=symbol.upper(),
             period=period,
-            data = data_points,
-            base_price = base_price
+            data=history["data"],
+            base_price=history["base_price"],
         )
     except HTTPException:
         raise
@@ -134,11 +85,10 @@ def get_stock_history(
 @router.get("/{symbol}/news", response_model=StockNewsResponse)
 def get_stock_news(symbol:str, limit:int = 10, user: User=Depends(oauth2.get_current_user)):
     try:
-        stock = yf.Ticker(symbol.upper())
         # News is optional on the page: if Yahoo/yfinance fails, log it and
         # return an empty list instead of a 500. Parsing errors below still 500.
         try:
-            raw_news = stock.news
+            raw_news = get_news(symbol)
         except Exception as e:
             logger.warning("Could not fetch news for %s: %s", symbol.upper(), e)
             return StockNewsResponse(symbol=symbol.upper(), articles=[], count=0)
