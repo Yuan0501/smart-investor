@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ..models import Subscription, Stock
 from uuid import UUID
 from ..external import yf
+from ..market_data import get_info
 
 # Yahoo quoteType values the app can show and subscribe to: stocks, ETFs and
 # indices (e.g. ^GSPC). Funds, crypto, currencies and futures are excluded.
@@ -13,7 +14,7 @@ def _fetch_price(ticker: str) -> dict:
     """Look up current price and change for one ticker. Network only, no DB access,
     so it is safe to run in a worker thread. Always returns both keys."""
     try:
-        info = yf.Ticker(ticker).info
+        info = get_info(ticker)
         # ETFs/funds often have no "currentPrice", only "regularMarketPrice"
         current_price = info.get("currentPrice") or info.get("regularMarketPrice")
         previous_close = info.get("previousClose") or info.get("regularMarketPreviousClose")
@@ -76,9 +77,7 @@ class SubscriptionRepo:
         if not stock:
             self.db.close()
             try:
-                stock_data = yf.Ticker(ticker_upper)
-                info = stock_data.info
-
+                info = get_info(ticker_upper)
                 if not info or info.get('regularMarketPrice') is None:
                     return False
 
@@ -141,8 +140,7 @@ class SubscriptionRepo:
     def _try_exact_match(self, ticker: str):
         try:
             ticker_upper = ticker.upper()
-            stock_data = yf.Ticker(ticker_upper)
-            info = stock_data.info
+            info = get_info(ticker_upper)
 
             if not info or info.get('regularMarketPrice') is None:
                 return []
