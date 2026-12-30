@@ -9,6 +9,7 @@ TEST_DATABASE_URL = os.environ.get(
     "postgresql://postgres:postgres@localhost:5433/smartinvest_test",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/1")
 os.environ["SECRET_KEY"] = "test-secret-key"
 os.environ["ALGORITHM"] = "HS256"
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "30"
@@ -26,9 +27,9 @@ from api.app import models  # noqa: F401  (registers every table on Base.metadat
 from api.app.database import Base, engine
 from api.app.main import app
 from api.app.repositories import subscription_repo
-from api.app.routers import ai_chat, dashboard, stocks
-from api.app.services import dashboard_service
+from api.app.routers import ai_chat, dashboard
 from tests.fakes import FakeOpenAI, fake_yf
+from api.app import cache, market_data
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -69,6 +70,13 @@ def clean_tables():
     yield
 
 
+@pytest.fixture(autouse=True)
+def empty_cache():
+    """Before every test: empty the test cache, so no test sees data cached by another."""
+    cache.client.flushdb()
+    yield
+
+
 @pytest.fixture
 def client():
     """An HTTP client that calls the app in memory, without starting a server."""
@@ -100,7 +108,7 @@ def bob_headers(client):
 @pytest.fixture(autouse=True)
 def fake_yfinance(monkeypatch):
     """Every test: the app's yfinance calls go to fake_yf instead of Yahoo."""
-    for module in (subscription_repo, stocks, dashboard_service):
+    for module in (subscription_repo, market_data):
         monkeypatch.setattr(module, "yf", fake_yf)
 
 

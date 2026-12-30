@@ -6,10 +6,9 @@ import openai
 import pytest
 import yfinance
 
-from api.app import external, mocks
 from api.app.core.config import settings
 from api.app.repositories import subscription_repo
-from api.app.routers import stocks
+from api.app import external, market_data, mocks
 
 
 @pytest.fixture
@@ -88,7 +87,7 @@ def test_openai_reply_has_the_sdk_shape(sleeps):
 
 
 def test_stock_endpoints_work_with_mock_yfinance(client, auth_headers, sleeps, monkeypatch):
-    monkeypatch.setattr(stocks, "yf", mocks.mock_yf)
+    monkeypatch.setattr(market_data, "yf", mocks.mock_yf)
 
     details = client.get("/api/stocks/AAPL/details", headers=auth_headers)
     assert details.status_code == 200
