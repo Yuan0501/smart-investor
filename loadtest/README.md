@@ -10,6 +10,13 @@ Started with `MOCK_EXTERNAL_APIS=true`, the API replaces yfinance and OpenAI wit
 
 ## Run it
 
+Before you start, raise the AI rate limits in `.env`, or `ai-brief` soon answers `429` and the numbers are wrong. Restore them afterwards:
+
+```
+AI_LIMIT_PER_MINUTE=100000
+AI_LIMIT_PER_DAY=100000
+```
+
 1. Start the API in mock mode and empty the cache, so no real prices are left in it:
 
    ```bash
