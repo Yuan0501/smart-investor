@@ -97,6 +97,23 @@ To stop the stack, run `docker compose down`. Your data stays in the `pgdata` vo
 
 > The database is published on host port **5433** (not 5432), so it doesn't clash with a Postgres already running on your machine. Connect with `psql postgresql://postgres:postgres@localhost:5433/smartinvest_db`.
 
+## Production (Docker Compose behind Nginx)
+
+`docker-compose.prod.yml` runs the same services behind Nginx. Only port 80 is published; Postgres, Redis, the API and the web app are reachable only inside the Docker network.
+
+| Request path | Goes to |
+| --- | --- |
+| `/api/*` | `api:8000` |
+| everything else | `web:3000` |
+
+Besides the variables from the quick start, set `POSTGRES_PASSWORD` in `.env` (generate one with `openssl rand -hex 32`; it becomes part of a URL, so avoid special characters). Then:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build --wait
+```
+
+The app is on http://localhost, or on the server's public address. It uses its own project name (`smartinvest-prod`), so its containers and database are separate from the development stack.
+
 ## Configuration
 
 All backend settings are read from `.env` (see [`.env.example`](.env.example)).
@@ -105,13 +122,15 @@ All backend settings are read from `.env` (see [`.env.example`](.env.example)).
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string. Overridden by Compose to `postgresql://postgres:postgres@db:5432/smartinvest_db`. |
 | `REDIS_URL` | Redis used for the market data cache and the AI rate limits, default `redis://localhost:6379/0`. Overridden by Compose to `redis://redis:6379/0`. |
+| `CORS_ORIGINS` | Origins allowed to call the API from a browser, comma-separated, default `http://localhost:3000`. Not needed behind Nginx, where the pages and the API share one origin. |
+| `POSTGRES_PASSWORD` | Database password, used only by `docker-compose.prod.yml`. |
 | `SECRET_KEY` | Secret used to sign JWTs. |
 | `ALGORITHM` | JWT signing algorithm, default `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime in minutes, default `30`. |
 | `OPENAI_API_KEY` | Used by the AI brief, trend analysis and chat. |
 | `AI_LIMIT_PER_MINUTE`, `AI_LIMIT_PER_DAY` | AI requests allowed per user, default `10` and `50`. The chat and the AI brief are counted separately. |
 
-The frontend reads `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000/api`).
+The frontend reads `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000/api`) at build time. The production build sets it to `/api`.
 
 ## API
 
@@ -199,7 +218,9 @@ GitHub Actions runs the same tests with coverage on every pull request and every
 │   ├── app/                   # Next.js pages, components, API services, types
 │   └── Dockerfile             # Multi-stage build, runs as a non-root user
 ├── Dockerfile                 # Backend image, runs as a non-root user
-├── docker-compose.yml         # db + redis + api + web
+├── docker-compose.yml         # Development: db + redis + api + web
+├── docker-compose.prod.yml    # Production: the same services behind Nginx
+├── nginx/default.conf         # Reverse proxy: /api to api, the rest to web
 ├── alembic.ini
 ├── requirements.txt
 ├── requirements-dev.txt       # Test dependencies
