@@ -10,6 +10,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# API base URL, baked into the browser code at build time; unset = http://localhost:8000/api
+ARG NEXT_PUBLIC_API_BASE_URL
 RUN npm run build
 
 # ===== Stage 3: runner — final image with only what is needed at runtime =====
