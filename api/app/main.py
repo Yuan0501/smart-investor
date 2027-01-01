@@ -1,6 +1,7 @@
 from fastapi import FastAPI,Depends, Response, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from .core.config import settings
 from .database import get_db
 from .routers import register, stocks, login, subscription, ai_chat,dashboard
 
@@ -15,7 +16,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
